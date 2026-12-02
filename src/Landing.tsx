@@ -193,7 +193,7 @@ export default function Landing() {
 
       <SiteNav active="home" />
 
-      <header className="lp-hero">
+      <header className="lp-hero" data-cta="hero">
         <div className="lp-wrap lp-hero-grid">
           <div>
             <h1 className="lp-h1 rise" style={{ "--d": "0ms" } as React.CSSProperties}>

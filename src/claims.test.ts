@@ -391,6 +391,26 @@ describe('sign-up (founder, 2026-12-02)', () => {
     for (const p of ALL) if (p !== SIGNUP_PATH) expect(all.get(p)!, p).not.toContain('class="wl-form"')
   })
 
+  it('/signup says under its button what we will email, with the privacy link, and offers updates unticked', () => {
+    // The founder, 2026-12-02, "before any email blast or launch post".
+    const said = (h: string) => text(h.replace(/&#x27;|&rsquo;/g, "'")).trim()
+    const form = between(signup, '<form', '</form>')
+    const afterButton = form.slice(form.indexOf('</button>'))
+    expect(said(afterButton)).toBe(
+      "We'll email you when Occupella opens and about early access. Unsubscribe anytime. Privacy Policy",
+    )
+    expect(links(afterButton)).toEqual([{ href: '/privacy', words: 'Privacy Policy' }])
+    // One box, above the button, unticked, with its label.
+    const beforeButton = form.slice(0, form.indexOf('<button'))
+    const boxes = [...form.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map((m) => m[0])
+    expect(boxes).toHaveLength(1)
+    expect(beforeButton).toContain(boxes[0])
+    expect(boxes[0]).toContain(' name="wants_updates"')
+    expect(boxes[0]).not.toMatch(/\bchecked\b/)
+    const id = boxes[0].match(/ id="([^"]+)"/)![1]
+    expect(said(between(form, `<label for="${id}">`, '</label>'))).toBe('Also send me occasional product updates')
+  })
+
   it('the home page is no landing page with a form: the code on GitHub, then Sign up', () => {
     expect(html.get('/')!).not.toMatch(/<form\b/)
     expect(html.get('/')!).not.toContain('id="waitlist"')

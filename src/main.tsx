@@ -5,7 +5,8 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/ibm-plex-sans'
 import '@fontsource/ibm-plex-mono/400.css'
 import { ConsentBar } from './ConsentBar'
-import { initAnalytics, watchStartClicks } from './lib/analytics'
+import { initAnalytics, watchLinkClicks } from './lib/analytics'
+import { rememberFirstTouch } from './lib/firstTouch'
 import { rescueAuthLanding } from './lib/authRescue'
 import { maybeLoadVisitorTracker } from './lib/visitorTracking'
 import { isInvitedPath, takeInviteFromUrl, type Arrival } from './lib/invite'
@@ -84,7 +85,12 @@ else if (window.location.pathname.startsWith('/oauth/callback')) {
   // marketing figure with a window the visitor never sees, and it is the one
   // path here that carries a signed-in person's context.
   initAnalytics()
-  watchStartClicks()
+  watchLinkClicks()
+  // Where this visit came from (utm_* tags, another site's referrer, the first
+  // path), kept for the tab's session and sent only with a sign-up
+  // (lib/firstTouch). After the invite token has left the address, like
+  // everything here that reads it.
+  rememberFirstTouch()
   // ⚠ Called here as well as from the consent bar's accept handler, and it is
   // a no-op in every state that has not earned it (see lib/visitorTracking).
   // A returning visitor who already said yes must not be asked again, so the

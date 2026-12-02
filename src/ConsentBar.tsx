@@ -22,6 +22,8 @@
 
 import { useEffect, useState } from 'react'
 
+import { analyticsOptedOut, optOutOfAnalytics } from './lib/analytics'
+
 import {
   maybeLoadVisitorTracker,
   needsConsentPrompt,
@@ -111,6 +113,42 @@ export function TrackingOptOut() {
       }}
     >
       Do not track my visit
+    </button>
+  )
+}
+
+/**
+ * "Opt out of analytics", in every page's footer, always (the privacy-policy
+ * review, 2026-12-02: nothing on the site let a visitor say no to PostHog,
+ * and "Do not track my visit" above covers Apollo alone and only shows while
+ * Apollo is configured).
+ *
+ * One click says no to both: PostHog stops on this page and every later one
+ * (lib/analytics `optOutOfAnalytics`, stored in this browser), and where
+ * Apollo is configured its choice is recorded as declined too, so neither
+ * tracker loads again here. Then it reads "Analytics off", on every page after.
+ *
+ * ⚠ Rendered as a button in the prerendered HTML, so it is there before any
+ * script runs and with no key configured; a browser already opted out sees
+ * "Analytics off" once the page's script has read the stored choice.
+ */
+export function AnalyticsOptOut() {
+  const [off, setOff] = useState(false)
+  useEffect(() => setOff(analyticsOptedOut()), [])
+
+  if (off) return <span className="lp-optout-done">Analytics off</span>
+
+  return (
+    <button
+      type="button"
+      className="lp-optout"
+      onClick={() => {
+        optOutOfAnalytics()
+        if (visitorTrackingConfigured) recordChoice('declined')
+        setOff(true)
+      }}
+    >
+      Opt out of analytics
     </button>
   )
 }

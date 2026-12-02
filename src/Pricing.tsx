@@ -251,7 +251,7 @@ function OfferCard({ c }: { c: Card }) {
       {c.extra ? <div className="pr-unit">{c.extra}</div> : null}
       <p className="pr-for">{c.forWho}</p>
       {c.cta ? (
-        <div className="pr-cta">
+        <div className="pr-cta" data-cta="pricing">
           <a className={`btn ${c.featured ? "btn-primary" : "btn-secondary"}`} href={c.cta.href}>
             {c.cta.label}
           </a>

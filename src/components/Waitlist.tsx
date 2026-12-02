@@ -1,4 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { captureSite } from "../lib/analytics";
+import { CONSENT, CONSENT_VERSION, PRIVACY_PATH, PRIVACY_WORDS, lineBeforeLink } from "../lib/consent";
+import { firstTouch, type FirstTouch } from "../lib/firstTouch";
 
 // ─────────────────────────────────────────────────────────────────────
 // THE SIGN-UP FORM, on its own page, /signup (src/Signup.tsx).
@@ -23,6 +26,18 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 // sentence rather than a refused insert: email 3 to 254 characters and
 // email-shaped, company at most 200, doors a whole number from 0 to
 // 1,000,000, source (the page's path, so "/signup") at most 100.
+//
+// ⚠ WHAT THEY AGREED TO GOES WITH THE ROW (the founder, 2026-12-02, "before
+// any email blast or launch post"). Under the button, the line of the consent
+// version shown (lib/consent.ts); above it, a box for product updates,
+// UNTICKED until the person ticks it. The row carries `consent_version` and
+// `wants_updates`, and where the visit came from (lib/firstTouch.ts: the
+// utm_* tags, another site's referrer, the first path; null when absent).
+//
+// ⚠ `signup_submitted` (lib/analytics.ts) is sent only once the row went in,
+// or the email was on the list already (`already: true`): never on the click,
+// a refusal, a field this form refused or the honeypot. It carries whether
+// each field was given, never what.
 // ─────────────────────────────────────────────────────────────────────
 
 /** The page that holds the form, where every "Sign up" on the site goes. */
@@ -46,6 +61,21 @@ export type Signup = {
   company: string | null;
   doors_managed: number | null;
   source: string;
+  /** The consent words shown (lib/consent.ts), at most 40 characters. */
+  consent_version: string;
+  /** The product-updates box, unticked unless the person ticked it. */
+  wants_updates: boolean;
+} & FirstTouch;
+
+/** Where nothing says where the visit came from. */
+const NO_TOUCH: FirstTouch = {
+  utm_source: null,
+  utm_medium: null,
+  utm_campaign: null,
+  utm_term: null,
+  utm_content: null,
+  referrer: null,
+  landing_path: null,
 };
 
 type Field = "email" | "company" | "doors_managed";
@@ -55,7 +85,14 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const MAX_DOORS = 1_000_000;
 
 /** What the form says, checked as the table checks it. Only trimmed. */
-export function readSignup(input: { email: string; company: string; doors: string; source: string }): Read {
+export function readSignup(input: {
+  email: string;
+  company: string;
+  doors: string;
+  source: string;
+  wantsUpdates?: boolean;
+  touch?: FirstTouch;
+}): Read {
   const email = input.email.trim();
   if (email.length < 3 || email.length > 254 || !EMAIL_SHAPE.test(email)) {
     return { ok: false, field: "email", say: SAY.email };
@@ -74,6 +111,10 @@ export function readSignup(input: { email: string; company: string; doors: strin
       company: company || null,
       doors_managed: doors ? Number(doors) : null,
       source: input.source.slice(0, 100),
+      consent_version: CONSENT_VERSION,
+      wants_updates: input.wantsUpdates === true,
+      ...NO_TOUCH,
+      ...input.touch,
     },
   };
 }
@@ -90,6 +131,16 @@ export const waitlistCss = `
   .lp .wl input { font-size: 16px; padding: 11px 14px; border-color: var(--line-strong); }
   .lp .wl input[aria-invalid="true"] { border-color: var(--danger); }
   .lp .wl-submit { justify-self: start; height: 48px; padding: 0 24px; font-size: 16px; }
+  .wl-check { display: flex; align-items: flex-start; gap: 10px; }
+  .lp .wl-check label { font-size: 15px; line-height: 1.45; color: var(--ink); cursor: pointer; }
+  /* The site's inputs drop the native look (theme.ts); a box needs it back. */
+  .lp .wl input[type="checkbox"] {
+    -webkit-appearance: auto; appearance: auto;
+    flex: none; width: 18px; height: 18px; margin: 2px 0 0; padding: 0;
+    accent-color: var(--iris); box-shadow: none; cursor: pointer;
+  }
+  .lp .wl input[type="checkbox"]:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; }
+  .wl-consent { margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
   .wl-status { font-size: 16px; line-height: 1.5; }
   .wl-status[data-tone="done"] { font-size: 18px; font-weight: 600; color: var(--ink); }
   .wl-status[data-tone="error"] { color: var(--danger); }
@@ -148,6 +199,8 @@ export default function Waitlist() {
       company: value("company"),
       doors: value("doors_managed"),
       source: window.location.pathname || "/",
+      wantsUpdates: data.get("wants_updates") !== null,
+      touch: firstTouch(),
     });
     if (!read.ok) {
       setInvalid(read.field);
@@ -162,9 +215,19 @@ export default function Waitlist() {
     try {
       const { supabase } = await import("../lib/supabase");
       const { error } = await supabase.from(WAITLIST_TABLE).insert(read.row);
-      if (!error) finish(SAY.joined);
-      else if (error.code === "23505") finish(SAY.already);
-      else fail(SAY.failed);
+      const already = error?.code === "23505";
+      if (error && !already) return fail(SAY.failed);
+      finish(already ? SAY.already : SAY.joined);
+      const row = read.row;
+      captureSite("signup_submitted", {
+        already,
+        wants_updates: row.wants_updates,
+        has_company: row.company !== null,
+        has_doors: row.doors_managed !== null,
+        utm_source: row.utm_source,
+        utm_medium: row.utm_medium,
+        utm_campaign: row.utm_campaign,
+      });
     } catch {
       fail(SAY.failed);
     } finally {
@@ -227,9 +290,22 @@ export default function Waitlist() {
             <label htmlFor={`${id}-website`}>Leave this field empty</label>
             <input id={`${id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
           </div>
-          <button className="btn btn-primary wl-submit" type="submit" disabled={!ready || sending}>
+          <div className="wl-check">
+            <input id={`${id}-updates`} name="wants_updates" type="checkbox" />
+            <label htmlFor={`${id}-updates`}>{CONSENT.updates}</label>
+          </div>
+          <button
+            className="btn btn-primary wl-submit"
+            type="submit"
+            disabled={!ready || sending}
+            aria-describedby={`${id}-consent`}
+          >
             {sending ? "Sending…" : SIGNUP_LABEL}
           </button>
+          <p className="wl-consent" id={`${id}-consent`} data-consent-version={CONSENT_VERSION}>
+            {lineBeforeLink()}
+            <a href={PRIVACY_PATH}>{PRIVACY_WORDS}</a>
+          </p>
         </form>
       )}
       <p className="wl-status" id={statusId} role="status" aria-live="polite" data-tone={tone}>
