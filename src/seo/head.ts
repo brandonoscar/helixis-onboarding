@@ -312,7 +312,7 @@ export function llmsTxt(): string {
     "",
     `> ${ORGANIZATION_JSONLD.description} It is operated by ${ORGANIZATION_JSONLD.legalName}. Occupella is not affiliated with Buildium.`,
     "",
-    "Occupella runs a property management company's books: trust accounting, the rent roll, leases and e-signing, bills, owner draws, bank reconciliation, owner statements, maintenance and leasing. It is free to use, and the AI assistant is a paid add-on. Online rent payments, owner and tenant sign-in, and the assistant reading the books are coming. Companies switching from Buildium bring their records over from CSV files with its switching tool.",
+    "Occupella runs a property management company's books: trust accounting, the rent roll, leases and e-signing, bills, owner draws, bank reconciliation, owner statements, maintenance and leasing. It is free and open source (Apache-2.0), and the AI assistant is a paid add-on. The hosted version at app.occupella.com is not open to new companies yet; the sign-up page takes an email to write to when it opens, and the code is on GitHub to run yourself. Online rent payments, owner and tenant sign-in, and the assistant reading the books are coming. Companies switching from Buildium bring their records over from CSV files with its switching tool.",
     "",
     ...group("Product", (r) => !isLegal(r) && !isResource(r)),
     ...group("Free resources", isResource),

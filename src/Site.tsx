@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/ibm-plex-sans";
 import { TrackingOptOut } from "./ConsentBar";
+import { SIGNUP_LABEL, SIGNUP_PATH } from "./components/Waitlist";
 import { APP_URL, DEMO_URL, GITHUB_URL } from "./lib/urls";
 
 // ─────────────────────────────────────────────────────────────────────
@@ -214,6 +215,18 @@ export const siteCss = `
     .lp-nav-inner { padding: 0 20px; }
     .lp-nav-signin, .lp-nav-demo { display: none; }
     .lp-nav-right .btn-primary { margin-left: 0; }
+    .lp-nav-right .lp-nav-cta { padding: 0 12px; }
+  }
+  /* The call to action, the wordmark and Menu share one line on a phone,
+     a little smaller below 420px. Below 360px the drawer and the page carry
+     the call to action. (Set when it read "Join the waitlist"; not
+     re-measured for the shorter "Sign up".) */
+  @media (max-width: 419px) {
+    .lp-nav-right .lp-nav-cta { padding: 0 10px; font-size: 13px; }
+    .lp .lp-nav-right .lp-menu-toggle { padding: 0 10px; margin-left: 6px; }
+  }
+  @media (max-width: 359px) {
+    .lp-nav-right .lp-nav-cta { display: none; }
   }
 
   /* ── sections: more space between them than inside them ── */
@@ -499,28 +512,18 @@ export const BELL = "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9 M13.7 21a2 2 0 
 export const MINUS = "M5 12h14";
 
 /**
- * Always "Start free", on marketing pages only. The wizard's own buttons keep
- * their labels.
+ * Every call to action on the marketing pages: "Sign up", a plain link to the
+ * sign-up page, /signup (founder, 2026-12-02: "you should click sign up and it
+ * take you to a new page"). app.occupella.com is not open to new companies, so
+ * that page says so first and takes an email for when it opens; nothing here
+ * links to the wizard at /start, whose own buttons keep their labels.
  *
- * ⚠ "Start free", not "Start free trial" (founder, 2026-11-13). Occupella is
- * free to use; only the AI assistant add-on has a trial, and a label that
- * promises a trial on the free product reads as a clock that isn't there.
- *
- * ⚠ **"Resume setup" was removed, not broken** (founder call, 2026-09-09).
- * It read the wizard's persisted `completed` set and promised a saved draft;
- * what the click actually produced depended on the live Supabase session
- * underneath, so a visitor offered "Resume setup" could land in the app
- * instead of in the wizard. Two different states behind one label is worse
- * than no label — and setup is five minutes long, so there is little to
- * resume. Progress is no longer persisted at all (see `lib/persist.ts`).
- *
- * Kept as a hook rather than inlining the string: three pages render this
- * button, and a shared source is what stopped them disagreeing in the first
- * place. Someone re-introducing a two-state label has one place to do it.
+ * ⚠ It replaced "Join the waitlist" to a form on the home page (the same day),
+ * which replaced "Start free" (founder, 2026-11-13), which replaced "Start
+ * free trial". One source, so the header, the closing band, the footer and
+ * every page say the same thing; claims.test.ts reads every page for it.
  */
-export function useStartLabel(): string {
-  return "Start free";
-}
+export const CTA = { href: SIGNUP_PATH, label: SIGNUP_LABEL } as const;
 
 /**
  * "Book a demo", a secondary button, only once `DEMO_URL` (lib/urls.ts) names
@@ -690,7 +693,6 @@ export const TOP_LINKS: { href: string; label: string; page: SitePage }[] = [
  * a menu of links no search engine follows.
  */
 export function SiteNav({ active }: { active?: SitePage }) {
-  const start = useStartLabel();
   const [open, setOpen] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -810,13 +812,12 @@ export function SiteNav({ active }: { active?: SitePage }) {
           <a className="btn btn-ghost lp-nav-signin" href={GITHUB_URL}>
             GitHub
           </a>
-          <a className="btn btn-ghost lp-nav-signin" href={APP_URL}>
-            Sign in
-          </a>
+          {/* No "Sign in" here while app.occupella.com is closed to new companies (founder, 2026-12-02):
+              the footer keeps one for people who already have an account. */}
           {/* "Book a demo" shows once DEMO_URL in lib/urls.ts is set. */}
           <DemoLink className="btn btn-secondary lp-nav-demo" />
-          <a className="btn btn-primary" href="/start">
-            {start}
+          <a className="btn btn-primary lp-nav-cta" href={CTA.href}>
+            {CTA.label}
           </a>
           <button
             type="button"
@@ -871,10 +872,9 @@ export function SiteNav({ active }: { active?: SitePage }) {
               </a>
             ))}
             <a href={GITHUB_URL}>GitHub</a>
-            <a href={APP_URL}>Sign in</a>
           </div>
-          <a className="btn btn-primary lp-drawer-cta" href="/start">
-            {start}
+          <a className="btn btn-primary lp-drawer-cta" href={CTA.href} onClick={() => setDrawer(false)}>
+            {CTA.label}
           </a>
           <DemoLink className="btn btn-secondary lp-drawer-demo" onClick={() => setDrawer(false)} />
         </div>
@@ -882,6 +882,10 @@ export function SiteNav({ active }: { active?: SitePage }) {
     </nav>
   );
 }
+
+/** The closing band's words unless a page gives its own. */
+export const SIGNUP_BODY =
+  "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens, then bring your records in from CSV files with the switching tool.";
 
 /**
  * The closing call to action. Every page ends on one, and they end on the
@@ -891,7 +895,7 @@ export function SiteNav({ active }: { active?: SitePage }) {
  */
 export function CloseBand({
   title = "Bring your company over.",
-  body = "Make your account, then bring in your owners, properties, tenants and leases from CSV files with the switching tool. Occupella is free to use, with no card to start.",
+  body = SIGNUP_BODY,
   github = false,
 }: {
   title?: string;
@@ -899,7 +903,6 @@ export function CloseBand({
   /** A second button to the open-source repository (the home page's). */
   github?: boolean;
 }) {
-  const start = useStartLabel();
   return (
     <section className="lp-close">
       <div className="lp-close-inner">
@@ -910,12 +913,12 @@ export function CloseBand({
           <p>{body}</p>
         </Reveal>
         <Reveal delay={120}>
-          <a className="btn btn-primary" href="/start">
-            {start}
+          <a className="btn btn-primary" href={CTA.href}>
+            {CTA.label}
           </a>
           {github ? (
             <a className="btn btn-secondary" href={GITHUB_URL} style={{ marginLeft: 12 }}>
-              View the code on GitHub
+              Read the code on GitHub
             </a>
           ) : null}
         </Reveal>
@@ -951,6 +954,7 @@ export const FOOTER_EXTRA: string[] = [
   "/security",
   "/security#subprocessors",
   "/integrations/buildium",
+  SIGNUP_PATH,
 ];
 
 export function SiteFooter() {
@@ -974,9 +978,8 @@ export function SiteFooter() {
               { href: "/features", label: "Features" },
               { href: "/pricing", label: "Pricing" },
               { href: "/integrations/buildium", label: "Switching from Buildium" },
-              { href: "/start", label: "Start free" },
+              { href: CTA.href, label: CTA.label },
               { href: GITHUB_URL, label: "Source code on GitHub" },
-              { href: APP_URL, label: "Sign in" },
             ]}
           />
           <FooterCol title="Solutions" links={MENU.find((g) => g.key === "solutions")!.items} />
@@ -1004,7 +1007,15 @@ export function SiteFooter() {
 
         <div className="lp-footer-legal">
           <span>© 2026 Oscar Ventures LLC</span>
-          <span>Occupella is not affiliated with Buildium.</span>
+          <span>
+            Occupella is not affiliated with Buildium. Switching from it works from CSV files you
+            export.
+          </span>
+          {/* The one way in for people who already have an account (founder,
+              2026-12-02): the header's "Sign in" went while sign-up is closed. */}
+          <span>
+            Have an account? <a href={APP_URL}>Sign in</a>
+          </span>
         </div>
       </div>
     </footer>
@@ -1032,7 +1043,9 @@ export function SitePageShell({
   lede: React.ReactNode;
   css?: string;
   children: React.ReactNode;
-  close?: { title?: string; body?: string };
+  /** The closing band's words; null for none (the sign-up page, whose
+   *  band would be a "Sign up" button to itself). */
+  close?: { title?: string; body?: string } | null;
 }) {
   return (
     <div className="lp">
@@ -1050,7 +1063,7 @@ export function SitePageShell({
         </div>
       </header>
       {children}
-      <CloseBand title={close?.title} body={close?.body} />
+      {close === null ? null : <CloseBand title={close?.title} body={close?.body} />}
       <SiteFooter />
     </div>
   );

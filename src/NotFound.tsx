@@ -1,4 +1,4 @@
-import { SitePageShell } from "./Site";
+import { CTA, SitePageShell } from "./Site";
 
 // ─────────────────────────────────────────────────────────────────────
 // The 404.
@@ -75,9 +75,9 @@ export default function NotFound() {
               <b>Pricing</b>
               <span>Free to use, and what the AI add-on costs.</span>
             </a>
-            <a className="nf-link" href="/start">
-              <b>Start free</b>
-              <span>Make your company&rsquo;s account. No card to start.</span>
+            <a className="nf-link" href={CTA.href}>
+              <b>{CTA.label}</b>
+              <span>Occupella isn&rsquo;t open to new companies yet. We&rsquo;ll email you when it opens.</span>
             </a>
           </div>
         </div>

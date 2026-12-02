@@ -94,7 +94,7 @@ export const FILES: Block[] = [
 
 const STEPS: { t: string; b: string }[] = [
   {
-    t: "Start free and add your trust bank accounts",
+    t: "Add your trust bank accounts",
     b: "One for security deposits and one for everything else you hold in trust, or as many of each as you keep.",
   },
   {
@@ -123,7 +123,7 @@ export const CONNECTIONS: Card[] = [
   {
     name: "Online rent payments",
     status: "coming",
-    body: "Tenants pay rent online through our payments provider, by bank first and by card after, with a small fee on each payment shown before anyone pays.",
+    body: "Tenants pay rent online through our payments provider, by bank or card, with a small fee on each payment shown before anyone pays.",
   },
 ];
 
@@ -141,8 +141,8 @@ export default function Integrations() {
       }
       css={css}
       close={{
-        title: "Start free, then bring your files",
-        body: "Make your account, add your trust bank accounts and bring your records in a file at a time. No card to start.",
+        title: "Sign up, then bring your files",
+        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. Then you add your trust bank accounts and bring your records in a file at a time.",
       }}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>

@@ -1,7 +1,9 @@
 /**
  * Every route from this site into the product names the product.
  *
- * `APP_URL` is behind "Sign in" in the header and the footer (Site.tsx) and
+ * `APP_URL` is behind "Sign in" in the footer (Site.tsx; the header's went
+ * with sign-up on 2026-12-02, while app.occupella.com is closed to new
+ * companies) and
  * behind the wizard's hand-off at the end of setup (App.tsx). It is the
  * most-clicked link here and it is the LAST thing somebody sees before they
  * type a password.
@@ -54,13 +56,14 @@ describe('the link into the product', () => {
     expect(new URL(bakedDefault()).hostname).toBe('app.occupella.com');
   });
 
-  it('is what the header and footer sign-in links actually use', () => {
+  it('is what the footer sign-in link actually uses', () => {
     // A behavioural test of the constant cannot see a component that hardcodes
     // its own URL instead — which is how the two copies of `needsReauth` got
-    // written in the authority repo. Both sign-in links must go through it.
+    // written in the authority repo. The sign-in link must go through it.
+    // (claims.test.ts checks the rendered pages: one "Sign in", in the footer.)
     const hrefs = [...siteSource.matchAll(/href=\{?([^}\s>]+)\}?[\s>]/g)].map((m) => m[1]);
     const signIn = hrefs.filter((h) => h === 'APP_URL');
-    expect(signIn.length, 'Site.tsx no longer routes both sign-in links through APP_URL').toBe(2);
+    expect(signIn.length, 'Site.tsx no longer routes its one sign-in link through APP_URL').toBe(1);
 
     // And no component may write the app host as a literal beside it.
     expect(siteSource).not.toMatch(/["'`]https:\/\/app\.occupella\.com/);

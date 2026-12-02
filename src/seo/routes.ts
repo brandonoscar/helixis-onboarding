@@ -61,7 +61,7 @@ const STATIC_ROUTES: MarketingRoute[] = [
     name: "landing",
     title: "Occupella | Free property management software with trust accounting",
     description:
-      "The rent roll, leases and e-signing, bills, owner draws, month-end and owner statements, with trust accounting under it all. Free to use.",
+      "Free, open-source property management software with trust accounting built in. Read the code on GitHub, or sign up to hear when the hosted version opens.",
     inSitemap: true,
     source: "src/Landing.tsx",
     changefreq: "weekly",
@@ -205,11 +205,24 @@ const STATIC_ROUTES: MarketingRoute[] = [
     path: "/contact",
     name: "contact",
     title: "Contact | Occupella",
-    description: "Email team@occupella.com for setup help, account and billing questions, security and data requests. Support replies within one business day.",
+    description: "Email team@occupella.com for setup help, account and billing questions, security and data requests. A person reads every email.",
     inSitemap: true,
     source: "src/Contact.tsx",
     changefreq: "monthly",
     priority: 0.4,
+  },
+  {
+    // Where every "Sign up" goes (founder, 2026-12-02). No account is made:
+    // the page takes an email for when app.occupella.com opens (src/Signup.tsx).
+    path: "/signup",
+    name: "signup",
+    title: "Sign up | Occupella",
+    description:
+      "Occupella isn't open to new companies yet. Leave your email and we'll write to you when it opens. The code is on GitHub today, free to run yourself.",
+    inSitemap: true,
+    source: "src/Signup.tsx",
+    changefreq: "monthly",
+    priority: 0.6,
   },
   {
     path: "/sms",
