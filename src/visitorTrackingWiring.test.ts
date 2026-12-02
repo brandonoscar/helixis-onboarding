@@ -97,6 +97,9 @@ describe('the gate is actually mounted', () => {
     // The only decline in notice mode, and what makes the privacy policy's
     // "you can switch it off from the footer" sentence true.
     expect(siteSource).toMatch(/<TrackingOptOut\s*\/>/)
+    // And the one that says no to PostHog too, shown whatever is configured
+    // (the privacy-policy review, 2026-12-02; analyticsOptOut.test.tsx).
+    expect(siteSource).toMatch(/<AnalyticsOptOut\s*\/>/)
   })
 })
 

@@ -44,6 +44,7 @@ import { MARKETING_ROUTES } from '../seo/routes'
 const posthogMock = vi.hoisted(() => ({
   init: vi.fn(),
   capture: vi.fn(),
+  opt_out_capturing: vi.fn(),
 }))
 
 vi.mock('posthog-js', () => ({ default: posthogMock }))
@@ -76,6 +77,7 @@ afterEach(() => {
 beforeEach(() => {
   posthogMock.init.mockClear()
   posthogMock.capture.mockClear()
+  posthogMock.opt_out_capturing.mockClear()
   vi.unstubAllEnvs()
 })
 
@@ -138,6 +140,67 @@ describe('what a visitor to a public page is subjected to', () => {
     } finally {
       localStorage.removeItem('occupella_analytics_opt_out')
     }
+  })
+})
+
+describe('saying no (the footer\'s "Opt out of analytics", ConsentBar.tsx)', () => {
+  afterEach(() => localStorage.removeItem('occupella_analytics_opt_out'))
+
+  it('stores nothing for a visitor PostHog does not count (Do Not Track, GPC, opted out)', async () => {
+    const { initAnalytics } = await loadWithKey('phc_test')
+    await initAnalytics()
+    const config = posthogMock.init.mock.calls[0][1]
+    expect(config.opt_out_persistence_by_default).toBe(true)
+    expect(config.respect_dnt).toBe(true)
+  })
+
+  it('opts out now and on every later page, and says so', async () => {
+    const { initAnalytics, optOutOfAnalytics, analyticsOptedOut } = await loadWithKey('phc_test')
+    await initAnalytics()
+    expect(analyticsOptedOut()).toBe(false)
+
+    optOutOfAnalytics()
+    await settle()
+    expect(posthogMock.opt_out_capturing).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem('occupella_analytics_opt_out')).toBe('1')
+    expect(analyticsOptedOut()).toBe(true)
+
+    // The next page load starts PostHog opted out before its first capture.
+    posthogMock.init.mockClear()
+    const next = await loadWithKey('phc_test')
+    await next.initAnalytics()
+    expect(posthogMock.init.mock.calls[0][1].opt_out_capturing_by_default).toBe(true)
+  })
+
+  it('sends none of the site\'s events once opted out, whatever PostHog would do', async () => {
+    const { initAnalytics, optOutOfAnalytics, watchLinkClicks, captureSite, captureWizard } = await loadWithKey('phc_test')
+    await initAnalytics()
+    listening.push(watchLinkClicks())
+    optOutOfAnalytics()
+    posthogMock.capture.mockClear()
+
+    document.body.innerHTML = '<a href="/signup">Sign up</a><a href="https://github.com/brandonoscar/Occupella-PMS">GitHub</a>'
+    for (const a of document.querySelectorAll('a')) a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    captureSite('signup_submitted', {
+      already: false,
+      wants_updates: false,
+      has_company: false,
+      has_doors: false,
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+    })
+    captureWizard('wizard_account_created', {})
+    await settle()
+    expect(posthogMock.capture).not.toHaveBeenCalled()
+  })
+
+  it('is stored even with no key configured, for when there is one', async () => {
+    const { optOutOfAnalytics } = await loadWithKey(undefined)
+    optOutOfAnalytics()
+    await settle()
+    expect(localStorage.getItem('occupella_analytics_opt_out')).toBe('1')
+    expect(posthogMock.opt_out_capturing).not.toHaveBeenCalled()
   })
 })
 

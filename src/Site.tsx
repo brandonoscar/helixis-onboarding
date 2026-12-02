@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/ibm-plex-sans";
-import { TrackingOptOut } from "./ConsentBar";
+import { AnalyticsOptOut, TrackingOptOut } from "./ConsentBar";
 import { SIGNUP_LABEL, SIGNUP_PATH } from "./components/Waitlist";
 import { APP_URL, DEMO_URL, GITHUB_URL } from "./lib/urls";
 
@@ -1002,6 +1002,7 @@ export function SiteFooter() {
               <a href="/sms">SMS program</a>
               <a href="/security#subprocessors">Subprocessors</a>
               <TrackingOptOut />
+              <AnalyticsOptOut />
             </div>
           </div>
         </div>

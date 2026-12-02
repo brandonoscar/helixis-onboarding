@@ -86,9 +86,10 @@ export const analyticsConfigured = Boolean(KEY)
  * drift into disagreeing about what an opt-out is called — but note that
  * localStorage is per-origin, so a value written in the app's Settings is
  * NOT readable here. Somebody who opts out in the product is opted out of
- * the product; this site counts page loads and has no Settings screen of its
- * own. Stating that plainly beats shipping a control that reads as covering
- * more than it does.
+ * the product; this site has its own control, the footer's "Opt out of
+ * analytics" (ConsentBar.tsx, since 2026-12-02), which writes this key here
+ * and covers this site alone. Stating that plainly beats shipping a control
+ * that reads as covering more than it does.
  */
 const OPT_OUT_KEY = 'occupella_analytics_opt_out'
 
@@ -101,6 +102,28 @@ function optedOut(): boolean {
     // app documents, so the two sides answer this identically.
     return false
   }
+}
+
+/** True once this browser said no to analytics here (the footer's "Opt out of analytics"). */
+export function analyticsOptedOut(): boolean {
+  return optedOut()
+}
+
+/**
+ * The footer's "Opt out of analytics" (ConsentBar.tsx `AnalyticsOptOut`):
+ * remembered in this browser under OPT_OUT_KEY, which every later page reads
+ * before PostHog sends anything (`opt_out_capturing_by_default`), and PostHog
+ * told now, so nothing more leaves this page either. Works with no key
+ * configured too: the choice is stored for when there is one.
+ */
+export function optOutOfAnalytics(): void {
+  try {
+    localStorage.setItem(OPT_OUT_KEY, '1')
+  } catch {
+    // Storage blocked: the choice holds for this page through PostHog below,
+    // and a browser blocking storage keeps no PostHog id across pages anyway.
+  }
+  if (started) void started.then((posthog) => posthog.opt_out_capturing()).catch(() => undefined)
 }
 
 /**
@@ -123,6 +146,11 @@ export function initAnalytics(): Promise<void> {
       api_host: HOST,
       persistence: 'localStorage',
       opt_out_capturing_by_default: optedOut(),
+      // Nothing stored for a visitor who has not been counted: with Do Not
+      // Track or Global Privacy Control on (respect_dnt reads both, in the
+      // posthog-js installed), or after "Opt out of analytics", PostHog keeps
+      // no distinct_id in localStorage either.
+      opt_out_persistence_by_default: true,
       // See the privacy posture above — each of these three is a deliberate
       // divergence from the app's config, not a copy that drifted.
       disable_session_recording: true,
@@ -323,7 +351,7 @@ export function watchLinkClicks(): () => void {
     const link = target.closest('a[href]')
     if (!link) return
     const kind = linkKind(link.getAttribute('href') ?? '')
-    if (!kind) return
+    if (!kind || optedOut()) return
     const name = kind === 'signup' ? 'signup_cta_clicked' : 'github_clicked'
     const props: SiteEvents['signup_cta_clicked'] = {
       location: ctaLocation(link),
@@ -376,7 +404,7 @@ export interface SiteEvents {
  * (nothing before it ran, nothing without a key). Fire-and-forget.
  */
 export function captureSite<E extends keyof SiteEvents>(event: E, props: SiteEvents[E]): void {
-  if (!KEY || !started) return
+  if (!KEY || !started || optedOut()) return
   const properties = { ...props }
   void started.then((posthog) => posthog.capture(event, properties)).catch(() => undefined)
 }
@@ -416,7 +444,7 @@ export interface WizardEvents {
  * Fire-and-forget: a wizard step never waits on analytics.
  */
 export function captureWizard<E extends keyof WizardEvents>(event: E, props: WizardEvents[E]): void {
-  if (!KEY || !started) return
+  if (!KEY || !started || optedOut()) return
   const properties = { ...props }
   void started.then((posthog) => posthog.capture(event, properties)).catch(() => undefined)
 }
