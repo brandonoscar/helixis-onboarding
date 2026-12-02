@@ -10,11 +10,11 @@ import { PORTALS_LIVE } from "../lib/releaseState";
 // tenant for a work order, bills naming a work order). It was the Buildium
 // assistant's page until 2026-11-13.
 //
-// ⚠ NOT CLAIMED: the on-call email for an emergency request and the vendor's
-// work order email. Both need the server to send email, which is NOT
-// VERIFIED on the hosted app. Tenant requests come from the tenant portal, so
-// they carry the Coming chip until tenant sign-in arrives (PORTALS_LIVE,
-// src/lib/releaseState.ts).
+// ⚠ The on-call email for an emergency request and the vendor's work order
+// email need the server's email, and the page says so. Tenant requests come
+// from the tenant portal, which is in the open-source PMS: tenants sign in to
+// the company's own copy (PORTALS_LIVE, src/lib/releaseState.ts, on since
+// 2026-12-02).
 // ─────────────────────────────────────────────────────────────────────
 
 const ORDERS: Block[] = [
@@ -104,7 +104,9 @@ export default function Maintenance() {
           <SectionHead title="Requests from tenants" coming={!PORTALS_LIVE}>
             Tenants file repair requests from their portal, with the kind of repair, where in the
             unit and photos, and staff open the work order from the request.
-            {PORTALS_LIVE ? "" : " Tenants reach the portal once tenant sign-in arrives on app.occupella.com."}
+            {PORTALS_LIVE
+              ? " Tenants sign in to your copy with the email you invite them at. Once your server's email is set up, an emergency request emails the staff on call."
+              : " Tenants reach the portal once tenant sign-in arrives on app.occupella.com."}
           </SectionHead>
         </div>
       </section>

@@ -33,9 +33,10 @@ import { CHAT_READS_ONLY } from "./lib/releaseState";
 //     password sign-in, and nothing was found that offers it to them in the
 //     hosted app).
 //
-// ⚠ "The assistant can't move money" keeps its Coming chip and today's wording
-// until CHAT_READS_ONLY (src/lib/releaseState.ts): the chat's Buildium and
-// Rentvine write tools have to be gone first.
+// ⚠ "The assistant can't move money" took its new wording with CHAT_READS_ONLY
+// (src/lib/releaseState.ts, on since 2026-12-02: the hosted chat runs with no
+// property-management write tools from app.occupella.com build cae52a9bd).
+// Off, it keeps the Coming chip and the older wording.
 //
 // ⚠ IT DESCRIBED THE BUILDIUM ASSISTANT UNTIL 2026-11-13 (encrypted Buildium
 // keys, the mirror deleted on disconnect, a lock before each Buildium call).
@@ -112,9 +113,8 @@ export default function Security() {
       title="How Occupella protects your data"
       lede={
         <>
-          What is in place today, stated as specifically as we can. Anything not on
-          app.occupella.com yet is marked Coming. We don&rsquo;t hold a security certification
-          such as SOC 2, and this page doesn&rsquo;t claim one.
+          What is in place today, stated as specifically as we can. We don&rsquo;t hold a
+          security certification such as SOC 2, and this page doesn&rsquo;t claim one.
         </>
       }
       css={css}

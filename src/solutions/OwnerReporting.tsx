@@ -1,5 +1,6 @@
 import { Blocks, SectionHead, SitePageShell, type Block } from "../Site";
 import { PORTALS_LIVE } from "../lib/releaseState";
+import { PAGE_PHOTOS } from "../photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /solutions/owner-reporting: one job, an owner's money, from the rent that
@@ -11,10 +12,11 @@ import { PORTALS_LIVE } from "../lib/releaseState";
 // trust_report_owner_statement takes any period). It was the Buildium
 // assistant's page until 2026-11-13.
 //
-// ⚠ NOT CLAIMED: statements emailed to owners each month (needs the server
-// to send email, NOT VERIFIED on the hosted app) and mailing anything. The
-// owner portal carries the Coming chip until owner sign-in arrives
-// (PORTALS_LIVE, src/lib/releaseState.ts).
+// ⚠ NOT CLAIMED: mailing anything. Statements emailed to owners each month
+// need the server's email, and the page says so. The owner portal is in the
+// open-source PMS: owners sign in to the company's own copy (PORTALS_LIVE,
+// src/lib/releaseState.ts, on since 2026-12-02), and add money to their
+// account online there (Occupella-PMS src/pms/api/owner_payments.py).
 // ─────────────────────────────────────────────────────────────────────
 
 const STATEMENTS: Block[] = [
@@ -82,6 +84,7 @@ export default function OwnerReporting() {
           agree with each other.
         </>
       }
+      photo={PAGE_PHOTOS["/solutions/owner-reporting"]}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>
         <div className="lp-wrap">
@@ -107,10 +110,10 @@ export default function OwnerReporting() {
       <section className="lp-section">
         <div className="lp-wrap">
           <SectionHead title="The owner portal" coming={!PORTALS_LIVE}>
-            Owners read their statements and the year-end, approve bills over their limit and see
-            repairs at their properties.
+            Owners read their statements and the year-end, approve bills over their limit, see
+            repairs at their properties and add money to their account online.
             {PORTALS_LIVE
-              ? ""
+              ? " They sign in to your copy with the email you invite them at. Once your server's email is set up, each owner can get last month's statement by email, with the PDF."
               : " They sign in on app.occupella.com once owner sign-in arrives. Until then, staff record an approval an owner gives by phone, email or in person."}
           </SectionHead>
         </div>

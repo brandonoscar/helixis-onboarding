@@ -1,14 +1,18 @@
 import { CTA, Coming, Reveal, SitePageShell } from "./Site";
+import { PAGE_PHOTOS } from "./photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /pricing
 //
-// ⚠ THE OFFER (founder, 2026-11-13; copy of 2026-11-22). Occupella, the
-// books, is free to use and open source. The AI assistant is the paid add-on.
-// Online rent payments are not available yet, so they are a note under the
-// cards, not a card: a small fee on each one, set just above our cost and
-// shown before anyone pays. NO FIGURE IS SET, so the fee is written in words
-// and never as a number.
+// ⚠ THE OFFER (founder, 2026-11-13; copy of 2026-11-22; online payments
+// reframed 2026-12-02). Occupella, the books, is free to use and open source.
+// The AI assistant is the paid add-on. Online rent payments are in the
+// open-source PMS (Occupella-PMS ADR 0009): in a copy a company runs with its
+// own Stripe keys they cost only Stripe's own fees. Occupella's own fee on each
+// payment made online applies only to the hosted version, once it opens: set
+// just above our cost and shown before anyone pays. NO FIGURE IS SET, so that
+// fee is written in words and never as a number. The note under the cards says
+// both.
 //
 // ⚠ "Billing isn't switched on yet" STAYS until billing is (founder's
 // decision, 2026-11-22): the add-on's limits are not charged for today.
@@ -88,7 +92,7 @@ export const OFFER: Card[] = [
     fig: "Free",
     unit: "to use",
     forWho:
-      "Trust accounting, the rent roll, leases and e-signing, bills, owner draws, month-end, owner statements, reports, maintenance, leasing and the switching tool.",
+      "Trust accounting, the rent roll, leases and e-signing, online rent payments and autopay, bills, owner draws, month-end, owner statements, reports, the owner and tenant portals, maintenance, leasing and the switching tool.",
     featured: true,
     cta: CTA,
   },
@@ -103,12 +107,12 @@ export const OFFER: Card[] = [
 ];
 
 /**
- * Online rent payments, not available yet: a note under the cards. In words,
+ * Online rent payments: a note under the cards. Occupella's fee is in words,
  * with no figure, until one is set (claims.test.ts).
  */
 export const PAYMENTS_NOTE = {
-  t: "Online rent payments (not available yet).",
-  b: "When they arrive, a small fee on each payment made online, set just above what each payment costs us and shown before anyone pays. Rent you record by hand (check, money order, cash) never carries a fee.",
+  t: "Online rent payments.",
+  b: "In a copy you run yourself, tenants pay through your company's own Stripe account and the only cost is Stripe's own fee. On Occupella's hosted version, once it opens, there is also a small fee on each payment made online, set just above what each payment costs us and shown before anyone pays. Rent you record by hand (check, money order, cash) never carries a fee.",
 };
 
 type Plan = {
@@ -162,18 +166,22 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: (
       <>
         Yes. The books are free to use and open source, with no card and no trial that
-        ends. We earn money from the AI assistant and, once online rent payments are
-        available, from a small fee on each one.
+        ends, and everything in the code is yours to run, online rent payments included. We earn
+        money from the AI assistant and, once the hosted version opens, from a small fee on each
+        payment made online through it.
       </>
     ),
   },
   {
-    q: "What will the fee on online rent payments be?",
+    q: "What do online rent payments cost?",
     a: (
       <>
-        It isn&rsquo;t set yet. It will be just above what each payment costs us, and it is shown
-        before anyone pays. Rent paid by check, money order, cash or any other way you record by
-        hand carries no fee.
+        In a copy you run yourself, only Stripe&rsquo;s own fee, on your company&rsquo;s own
+        Stripe account. You choose whether the company or the tenant pays it on a bank payment.
+        On the hosted version, once it opens, Occupella adds a small fee on each payment made
+        online. That fee isn&rsquo;t set yet: it will be just above what each payment costs us,
+        and it is shown before anyone pays. Rent paid by check, money order, cash or any other
+        way you record by hand carries no fee.
       </>
     ),
   },
@@ -268,14 +276,15 @@ export default function Pricing() {
       title="Free to use"
       lede={
         <>
-          The books are free and open source. The AI assistant is a paid add-on. Once online rent
-          payments are available, there will be a small fee on each payment made online.
+          The books are free and open source, online rent payments included: run them yourself
+          and payments cost only Stripe&rsquo;s own fee. The AI assistant is a paid add-on.
         </>
       }
       css={css}
+      photo={PAGE_PHOTOS["/pricing"]}
       close={{
-        title: "Free to use when it opens",
-        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. The code is on GitHub today, free to run yourself.",
+        title: "Free to run today",
+        body: "The code is on GitHub today, free to run on your own server. Occupella's hosted version isn't open to new companies yet: sign up and we'll email you when it opens.",
       }}
     >
       <section>
@@ -287,7 +296,7 @@ export default function Pricing() {
               ))}
             </div>
           </Reveal>
-          <p className="pr-note" id="online-payments" data-not-yet>
+          <p className="pr-note" id="online-payments">
             <b>{PAYMENTS_NOTE.t}</b> {PAYMENTS_NOTE.b}
           </p>
         </div>

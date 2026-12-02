@@ -37,9 +37,11 @@ import { GITHUB_URL, INSTALL_GUIDE_URL } from "./lib/urls";
 // docs/decisions/ADR-one-product.md): property management software, the
 // "books", built on the free PMS (Occupella-PMS, its CLAUDE.md is the list of
 // what is built). It is free and open source (Apache-2.0), and the AI
-// assistant is a paid add-on. Lines that turn true later read a flag in
-// src/lib/releaseState.ts and show a true fallback until it flips (the hero's
-// note: BOOKS_LIVE).
+// assistant is a paid add-on. Everything in the code is available to anyone
+// who runs it (founder, 2026-12-02: "its an open source project they set it up
+// so dont limit the project"); only the hosted version waits for sign-up. The
+// hero's note reads BOOKS_LIVE (src/lib/releaseState.ts), about the hosted
+// books.
 //
 // ⚠ NEVER IMPLIED, because none is offered: a tenant-screening partner,
 // texting, listing syndication, HOA management, bank feeds, 1099 e-filing,
@@ -129,13 +131,15 @@ const css = `
 
 /**
  * True today in the code on GitHub, each in the words the founder approved on
- * 2026-11-22. The first three are kept by the PMS's own database on every
- * posting, not by a page.
+ * 2026-11-22 (the online payments line, 2026-12-02: Occupella-PMS ADR 0009).
+ * The first three are kept by the PMS's own database on every posting, not by
+ * a page.
  */
 export const FACTS = [
   "On every posting, a trust bank account's book cash must equal what it holds for owners, tenants, vendors and you, or the posting is refused.",
   "Security deposits sit in their own trust bank account, apart from operating money.",
   "Each month, you import the bank statement and match it. One person prepares the reconciliation and another approves it.",
+  "Tenants pay rent online by bank through your company's own Stripe account, and can set up autopay.",
   "Run your own copy with Docker and a daily backup.",
   "Switching from Buildium works from CSV files you export. Occupella is not affiliated with Buildium.",
 ];

@@ -63,7 +63,7 @@ export default function BuildiumIntegration() {
       }
       close={{
         title: "Sign up, then bring your files",
-        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. Then you add your trust bank accounts and bring your Buildium records in.",
+        body: "Occupella's hosted version isn't open to new companies yet. Sign up and we'll email you when it opens, or run the code from GitHub today. Then you add your trust bank accounts and bring your Buildium records in.",
       }}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>

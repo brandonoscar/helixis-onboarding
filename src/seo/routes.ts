@@ -83,7 +83,7 @@ const STATIC_ROUTES: MarketingRoute[] = [
     name: "pricing",
     title: "Pricing | Occupella",
     description:
-      "Free to use, with a small fee on online rent payments once they arrive. AI assistant add-on: Starter $50, Pro $199 per person, Scale $500 a month.",
+      "Free to use and open source, online rent payments included at Stripe's own fees. AI assistant add-on: Starter $50, Pro $199 per person, Scale $500 a month.",
     inSitemap: true,
     source: "src/Pricing.tsx",
     changefreq: "weekly",
@@ -218,7 +218,7 @@ const STATIC_ROUTES: MarketingRoute[] = [
     name: "signup",
     title: "Sign up | Occupella",
     description:
-      "Occupella isn't open to new companies yet. Leave your email and we'll write to you when it opens. The code is on GitHub today, free to run yourself.",
+      "Occupella's hosted version isn't open to new companies yet. Leave your email and we'll write when it opens. The code is on GitHub, free to run yourself.",
     inSitemap: true,
     source: "src/Signup.tsx",
     changefreq: "monthly",
