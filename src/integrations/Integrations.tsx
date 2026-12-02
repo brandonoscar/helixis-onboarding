@@ -16,9 +16,11 @@ import { Blocks, Coming, SectionHead, SitePageShell, type Block } from "../Site"
 // columns it names; it does not read any vendor's own export layout, so the
 // page never says a file "just works" from a given system.
 //
-// ⚠ The AI assistant's connections (Gmail, Calendar, Drive) are the add-on's,
-// and online payments are Coming. Nothing else is listed: there is no bank
-// feed, no screening partner and no texting.
+// ⚠ The AI assistant's connections (Gmail, Calendar, Drive) are the add-on's.
+// Online payments through Stripe and connecting your own AI are in the
+// open-source PMS (Occupella-PMS ADR 0009, 0011 and 0014), so they are listed
+// as available (founder, 2026-12-02). Nothing else is listed: there is no
+// bank feed, no screening partner and no texting.
 // ─────────────────────────────────────────────────────────────────────
 
 const css = `
@@ -121,9 +123,14 @@ export const CONNECTIONS: Card[] = [
     body: "For the AI assistant add-on: it reads a thread or a document for context and works from your own Google account.",
   },
   {
-    name: "Online rent payments",
-    status: "coming",
-    body: "Tenants pay rent online through our payments provider, by bank or card, with a small fee on each payment shown before anyone pays.",
+    name: "Stripe, for rent paid online",
+    status: "live",
+    body: "Tenants pay rent and set up autopay through your company's own Stripe account, by bank. On a server that runs Stripe Connect, they pay by bank or card. Owners add money the same way.",
+  },
+  {
+    name: "Your own AI",
+    status: "live",
+    body: "An API key from Settings lets any AI read your books and propose drafts your staff approve, through the books' API, an MCP server or signed webhooks. The key can't move money.",
   },
 ];
 
@@ -142,7 +149,7 @@ export default function Integrations() {
       css={css}
       close={{
         title: "Sign up, then bring your files",
-        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. Then you add your trust bank accounts and bring your records in a file at a time.",
+        body: "Occupella's hosted version isn't open to new companies yet. Sign up and we'll email you when it opens, or run the code from GitHub today. Then you add your trust bank accounts and bring your records in a file at a time.",
       }}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>
@@ -199,7 +206,7 @@ export default function Integrations() {
                   <h3>{c.name}</h3>
                   {c.status === "live" ? (
                     <span className="ig-chip" data-s="live">
-                      Live
+                      Available
                     </span>
                   ) : (
                     <Coming />

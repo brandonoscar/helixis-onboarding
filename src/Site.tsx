@@ -918,7 +918,7 @@ export function SiteNav({ active }: { active?: SitePage }) {
 
 /** The closing band's words unless a page gives its own. */
 export const SIGNUP_BODY =
-  "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens, then bring your records in from CSV files with the switching tool.";
+  "Occupella's hosted version isn't open to new companies yet. Sign up and we'll email you when it opens, or run the code from GitHub today and bring your records in from CSV files with the switching tool.";
 
 /**
  * The closing call to action. Every page ends on one, and they end on the

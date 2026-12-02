@@ -1,5 +1,5 @@
 import { Blocks, Checks, SectionHead, SitePageShell, type Block } from "./Site";
-import { BOOKS_EMAIL_LIVE, BOOKS_LIVE, CHAT_READS_ONLY, PORTALS_LIVE } from "./lib/releaseState";
+import { BOOKS_EMAIL_LIVE, CHAT_READS_ONLY, PORTALS_LIVE } from "./lib/releaseState";
 import { PAGE_PHOTOS } from "./photos";
 
 // ─────────────────────────────────────────────────────────────────────
@@ -9,24 +9,37 @@ import { PAGE_PHOTOS } from "./photos";
 // OF READING IT. The source is the free PMS the hosted product is built on:
 // Occupella-PMS, whose CLAUDE.md lists what is built and the rule behind each
 // line (founder, 2026-11-13: "read what is really built"). The copy is the
-// founder's of 2026-11-22. What isn't available yet is listed in the last
-// section, "Not available yet": online rent payments, the assistant reading
-// the books, sending listings to other sites, tenant screening. Lines that
-// turn true later read a flag in src/lib/releaseState.ts and show a true
-// fallback until then:
-//   · PORTALS_LIVE: the portals and tenant requests keep the Coming chip;
-//   · BOOKS_LIVE: "Connect the AI you already use" appears;
-//   · BOOKS_EMAIL_LIVE: "Emails the books send by themselves" appears;
-//   · CHAT_READS_ONLY: the AI section's new wording.
+// founder's of 2026-11-22.
+//
+// ⚠ EVERYTHING IN THE CODE IS AVAILABLE (founder, 2026-12-02: "its an open
+// source project they set it up so dont limit the project"). Online rent
+// payments, autopay, owners paying in, the portals, tenant requests and
+// messages, the emails the books send and connecting your own AI are all in
+// Occupella-PMS, so they are described as available to anyone who runs it,
+// with no Coming chip. Only the hosted version at app.occupella.com waits for
+// sign-up. The last section, "Not available yet", lists what the code does
+// NOT have: Occupella's hosted assistant reading the books (any AI connected
+// by API key can), sending listings to other sites, tenant screening.
+//
+// The flags in src/lib/releaseState.ts still choose some lines:
+//   · PORTALS_LIVE (on): the portals and tenant requests carry no chip;
+//   · BOOKS_EMAIL_LIVE (on): "Emails the books send by themselves" appears;
+//   · CHAT_READS_ONLY (on): the AI section's new wording.
+// "Connect your own AI" shows whatever BOOKS_LIVE says: it is the PMS's, not
+// the hosted app's.
 //
 // ⚠ THE SPECIFICS ARE THE POINT (founder direction, 2026-09-04: "get nitty
 // gritty"). Replace a specific with a better specific, never with an
 // adjective.
 //
+// ⚠ PAYMENTS (Occupella-PMS ADR 0009 and 0014, src/pms/payments.py,
+// src/pms/connect.py): with the company's own Stripe keys, tenants pay by
+// bank (ACH) only; card and bank both only through a server that runs a
+// Stripe Connect platform. The page says exactly that.
+//
 // ⚠ NOT CLAIMED, each deliberately:
-//   · Any email the PMS sends by itself, until BOOKS_EMAIL_LIVE. The hosted
-//     books send email only once PMS_EMAIL_SENDER is set on Render, which is
-//     NOT VERIFIED.
+//   · That the hosted books send email. The emails section says each needs the
+//     server's email set up (PMS_EMAIL_SENDER).
 //   · "Can't merge" for any check: neither repository's main branch requires
 //     checks to pass (measured 2026-11-22), so the testing section says what
 //     runs, and when.
@@ -92,7 +105,7 @@ const RENT: Block[] = [
   },
   {
     t: "Payments and receipts",
-    b: "Record a check, money order, EFT or cash, or a bank's file of many. A payment pays rent before other charges, anything over is prepaid rent, and each one has a PDF receipt.",
+    b: "Record a check, money order, EFT or cash, or a bank's file of many, or let tenants pay online. A payment pays rent before other charges, anything over is prepaid rent, and each one has a PDF receipt.",
   },
   {
     t: "Leases and e-signing",
@@ -158,15 +171,43 @@ const MONTH_END: Block[] = [
   },
 ];
 
-// The section head carries the Coming chip for all three until PORTALS_LIVE.
+/** Paying online (Occupella-PMS ADR 0009, and 0014 for Stripe Connect). */
+const PAYMENTS: Block[] = [
+  {
+    t: "Rent paid online",
+    b: "Tenants pay from their portal, by bank (ACH), through your company's own Stripe account: an admin enters its keys in Company setup. Nothing reaches the books until Stripe reports the bank paid, and a payment the bank returns is a bounce.",
+  },
+  {
+    t: "Card and bank through Stripe Connect",
+    b: "On a server that runs a Stripe Connect platform, each company connects its own Stripe account, and tenants pay by bank or card. The money lands in the company's Stripe balance and pays out to its trust account.",
+  },
+  {
+    t: "Autopay",
+    b: "A tenant sets up autopay from the portal, a fixed amount each month or the balance due up to a limit they set. The nightly run starts each payment on its due day, and autopay stops by itself after two payments in a row don't go through.",
+  },
+  {
+    t: "Owners add money",
+    b: "An owner adds money to a property account from their portal, starting at what brings it back up to its reserve. It goes in as their contribution once the bank pays. An owner never pays a processing fee.",
+  },
+  {
+    t: "Who pays the fee",
+    b: "You choose whether the company or the tenant pays Stripe's fee on a bank payment, and a tenant sees it before paying. Occupella never sees an account number.",
+  },
+  {
+    t: "What isn't online",
+    b: "Rent you record by hand, by check, money order or cash, carries no fee. While a lease is on a payment hold, it takes no online payment.",
+  },
+];
+
+// Owners and tenants sign in to the company's own copy (PORTALS_LIVE).
 const PORTALS: Block[] = [
   {
     t: "For owners",
-    b: "Their properties, units and who rents each, statements and the year-end, bills waiting for their approval, repairs and documents.",
+    b: "Their properties, units and who rents each, statements and the year-end, bills waiting for their approval, repairs and documents, and adding money to their account online.",
   },
   {
     t: "For tenants",
-    b: "Their balance and ledger, the lease and its documents, repair requests with photos, renters insurance and a notice to move out.",
+    b: "Their balance and ledger, paying rent online and autopay, the lease and its documents, repair requests with photos, renters insurance and a notice to move out.",
   },
   {
     t: "Messages and announcements",
@@ -256,7 +297,7 @@ const AI_READS_ONLY: Block[] = [
   },
   {
     t: "It can't move money",
-    b: "The assistant has no tool that records a payment, a charge, a bill or a draw. When it connects to your books, it will do so under a database role that can only read and propose.",
+    b: "The assistant has no tool that records a payment, a charge, a bill or a draw. It doesn't read your books yet. When it does, it will do so under a database role that can only read and propose.",
   },
 ];
 
@@ -286,9 +327,11 @@ const AI_TODAY: Block[] = [
   },
 ];
 
-/** What the books email by themselves, each turned on in Company setup. */
+/** What the books email by themselves (Occupella-PMS src/pms/notices.py):
+ *  each a setting in Company setup, but receipts and admin alerts, which have
+ *  none. All of it only once the server's email is set up. */
 const EMAILS =
-  "Turn each on in Company setup: rent reminders before the due day, late notices, monthly owner statements with the PDF, payment receipts, work orders to vendors, and a low-balance alert to an owner whose account falls below its reserve. Your admins are emailed if a nightly run fails.";
+  "Once your server's email is set up, turn each on in Company setup: rent reminders before the due day, late notices, monthly owner statements with the PDF, work orders to vendors, and a low-balance alert to an owner whose account falls below its reserve. Each payment's receipt goes to its tenants, and your admins are emailed if a nightly run fails.";
 
 /** The test suite, as the PMS's CI runs it (checked 2026-11-22 against Occupella-PMS main). */
 const TESTED_EACH_CHANGE = [
@@ -302,21 +345,20 @@ const TESTED_EACH_NIGHT = [
   "A timed run of ten staff at once against a 1,000-unit company",
 ];
 
-/** Not available yet: the page's last section, the draft's bullets as written. */
+/** Not available yet: the page's last section. Only what the code doesn't
+ *  have (founder, 2026-12-02): everything else is in the open-source PMS. */
 const NOT_YET = [
-  "Online rent payments, by bank or card, with a small fee on each one, shown before anyone pays.",
-  BOOKS_LIVE
-    ? "The assistant reading your books and proposing drafts your staff approve. Any AI you connect with an API key can do this today (see Connect your own AI)."
-    : "The assistant reading your books and proposing drafts your staff approve.",
+  "Occupella's hosted assistant reading your books and proposing drafts your staff approve. Any AI you connect with an API key can do this today (see Connect your own AI).",
   "Listing syndication: listings are on your own public page, not sent to other sites.",
   "Tenant screening: Occupella doesn't screen applicants.",
 ];
 
-/** Any AI, through the books' own API (Occupella-PMS ADR 0011). Shown once
- *  the hosted books run (BOOKS_LIVE). It lived on the home page until the
- *  home page became the code and a sign-up link (2026-12-02). */
+/** Any AI, through the books' own API (Occupella-PMS ADR 0011: API keys,
+ *  drafts, events and webhooks, the MCP server). Part of the open-source PMS,
+ *  so shown whatever BOOKS_LIVE says (founder, 2026-12-02). It lived on the
+ *  home page until the home page became the code and a sign-up link. */
 export const CONNECT_AI =
-  "An admin makes an API key in Settings. Software with that key can read your books and propose an email, a notice, a work order or a note. Nothing happens until someone on your staff approves it. The key's database role can't record a payment, a charge, a bill or a draw. There is an MCP server for AI tools that speak it, and a feed of events with signed webhooks.";
+  "It's in the open-source PMS, for any AI. An admin makes an API key in Settings. Software with that key can read your books and propose an email, a notice, a work order or a note. Nothing happens until someone on your staff approves it. The key's database role can't record a payment, a charge, a bill or a draw. There is an MCP server for AI tools that speak it, and a feed of events with signed webhooks.";
 
 export default function Features() {
   return (
@@ -326,15 +368,15 @@ export default function Features() {
       lede={
         <>
           The books for a property management company, with trust accounting under every page.
-          Free and open source (Apache-2.0). What isn&rsquo;t available yet is listed at the
-          bottom, marked as such.
+          Free and open source (Apache-2.0): everything on this page is in the code, for anyone
+          who runs it. What the code doesn&rsquo;t do is listed at the bottom.
         </>
       }
       css={css}
       photo={PAGE_PHOTOS["/features"]}
       close={{
         title: "Run your books in Occupella",
-        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens, then bring your records over with the switching tool.",
+        body: "The code is on GitHub today, free to run on your own server. Occupella's hosted version isn't open to new companies yet: sign up and we'll email you when it opens.",
       }}
     >
       <section className="lp-section lp-anchor" id="trust-accounting" style={{ paddingTop: 72 }}>
@@ -381,11 +423,21 @@ export default function Features() {
         </div>
       </section>
 
+      <section className="ft-band lp-anchor" id="payments">
+        <div className="lp-wrap">
+          <SectionHead title="Rent and owner money paid online">
+            Through your company&rsquo;s own Stripe account. In a copy you run with your own
+            Stripe keys, the only cost is Stripe&rsquo;s own fee.
+          </SectionHead>
+          <Blocks items={PAYMENTS} cols={3} />
+        </div>
+      </section>
+
       <section className="lp-section lp-anchor" id="portals">
         <div className="lp-wrap">
           <SectionHead title="Owner and tenant portals" coming={!PORTALS_LIVE}>
             {PORTALS_LIVE
-              ? "Owners and tenants sign in with the email you invite them at."
+              ? "Owners and tenants sign in to your copy with the email you invite them at."
               : "The portals are built. Owners and tenants sign in to them on app.occupella.com once that sign-in arrives."}
           </SectionHead>
           <Blocks items={PORTALS} cols={3} />
@@ -440,13 +492,11 @@ export default function Features() {
         </div>
       </section>
 
-      {BOOKS_LIVE ? (
-        <section className="lp-section lp-anchor" id="connect-ai">
-          <div className="lp-wrap">
-            <SectionHead title="Connect your own AI">{CONNECT_AI}</SectionHead>
-          </div>
-        </section>
-      ) : null}
+      <section className="lp-section lp-anchor" id="connect-ai">
+        <div className="lp-wrap">
+          <SectionHead title="Connect your own AI">{CONNECT_AI}</SectionHead>
+        </div>
+      </section>
 
       <section className="lp-section lp-anchor" id="testing">
         <div className="lp-wrap">

@@ -10,10 +10,11 @@ import { PAGE_PHOTOS } from "../photos";
 // rules; trust_report_delinquency's columns: current, 1-30, 31-60, 61-90,
 // over 90). It was the Buildium assistant's page until 2026-11-13.
 //
-// ⚠ NOT CLAIMED: rent reminders and late notices by email. The books write
-// them only while the server sends email, which is NOT VERIFIED on the hosted
-// app. Texting a tenant is not offered. Online payments and autopay carry the
-// Coming chip.
+// ⚠ Online payments and autopay are in the open-source PMS (Occupella-PMS
+// ADR 0009, and 0014 for card through Stripe Connect), so they are described
+// as available, with no Coming chip (founder, 2026-12-02). Rent reminders and
+// late notices by email are said to need the server's email. Texting a tenant
+// is not offered.
 // ─────────────────────────────────────────────────────────────────────
 
 const RUN: Block[] = [
@@ -85,8 +86,8 @@ export default function Delinquency() {
       lede={
         <>
           Occupella charges rent on its due day, adds the late fee when the grace period ends and
-          shows every balance by how late it is. You record the payments, and Occupella applies
-          them rent first.
+          shows every balance by how late it is. Tenants pay online or you record the payments,
+          and Occupella applies them rent first.
         </>
       }
       photo={PAGE_PHOTOS["/solutions/delinquency"]}
@@ -118,10 +119,12 @@ export default function Delinquency() {
 
       <section className="lp-section">
         <div className="lp-wrap">
-          <SectionHead title="Rent paid online" coming>
-            Tenants will pay rent online through our payments provider, by bank or card, and set
-            up autopay. Occupella will earn a small fee on each payment, shown
-            before anyone pays. Until then, you record payments as they come in.
+          <SectionHead title="Rent paid online">
+            Tenants pay rent from their portal, by bank, through your company&rsquo;s own Stripe
+            account, and set up autopay. On a server that runs Stripe Connect they pay by card
+            too. Nothing reaches the books until Stripe reports the bank paid, and a payment the
+            bank returns is a bounce. Once your server&rsquo;s email is set up, the books can send
+            rent reminders before the due day and a late notice when a late fee is charged.
           </SectionHead>
         </div>
       </section>

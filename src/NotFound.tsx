@@ -69,7 +69,7 @@ export default function NotFound() {
             </a>
             <a className="nf-link" href="/features">
               <b>Features</b>
-              <span>Everything it does, and what is coming.</span>
+              <span>Everything it does, and what it doesn&rsquo;t.</span>
             </a>
             <a className="nf-link" href="/pricing">
               <b>Pricing</b>
@@ -77,7 +77,7 @@ export default function NotFound() {
             </a>
             <a className="nf-link" href={CTA.href}>
               <b>{CTA.label}</b>
-              <span>Occupella isn&rsquo;t open to new companies yet. We&rsquo;ll email you when it opens.</span>
+              <span>Occupella&rsquo;s hosted version isn&rsquo;t open to new companies yet. We&rsquo;ll email you when it opens.</span>
             </a>
           </div>
         </div>

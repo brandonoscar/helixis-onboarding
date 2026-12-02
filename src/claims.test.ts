@@ -26,6 +26,13 @@
  * not open to new companies, so no page makes an account. Every call to action
  * is "Sign up", a link to /signup, which says it isn't open yet and holds the
  * one form; the home page is the code on GitHub, that link and a few facts.
+ *
+ * And for the founder's call later on 2026-12-02 ("say everything is avaible
+ * ... its an open source project they set it up so dont limit the project"):
+ * what is in Occupella-PMS (online payments, autopay, the portals, tenant
+ * requests, the emails the books send, connecting your own AI) is described as
+ * available to anyone who runs it, and only the hosted version waits on
+ * /signup. What the code doesn't have stays said plainly.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -159,41 +166,105 @@ describe('nothing that is not offered is implied', () => {
   })
 })
 
-describe('what is not available yet is listed under Not available yet', () => {
-  // Online rent payments and the assistant reading the books. The pages the
-  // founder's copy rewrote list them in their "Not available yet" part; any
-  // other page that names one still carries the Coming chip, so neither can
-  // be read as working today.
-  const PAYMENTS = /online rent payments?|pay rent online|rent paid online/i
-  const READS = /reads? your books|reading your books/i
-  const mentions = PAGES.filter((p) => PAYMENTS.test(shown.get(p)!) || READS.test(shown.get(p)!))
+describe('what is in the open-source PMS is described as available (founder, 2026-12-02)', () => {
+  // "we also need to say everything is avaible because techically it is the
+  // online payments is avaible its an open source project they set it up so
+  // dont limit the project". Re-pointed from "what is not available yet is
+  // listed under Not available yet", which held online rent payments under
+  // that heading or a Coming chip. Everything below is in Occupella-PMS
+  // (online payments ADR 0009 and 0014, portals ADR 0012, the emails
+  // src/pms/notices.py), so no page may file it as not available or coming.
+  const BUILT: [string, RegExp][] = [
+    ['online rent payments', /online rent payments?|pay rent online|rent paid online|pay (rent )?online/i],
+    ['autopay', /autopay/i],
+    ['the owner and tenant portals', /owner portal|tenant portal|their portal|owner and tenant portals/i],
+    ['tenant requests', /repair requests?|tenant requests/i],
+    ['the emails the books send', /emails the books send|rent reminders|late notices?/i],
+  ]
+  const mentions = (what: RegExp) => PAGES.filter((p) => what.test(shown.get(p)!))
+  /** Each sentence a page shows. */
+  const sentences = (p: string) => shown.get(p)!.split(/(?<=[.!?])\s+/)
 
-  // The home page named both in its own Not available yet list until it
-  // became the code and a sign-up link (2026-12-02); it names neither now, and
-  // if it names one again the last test below holds it to the same rule.
-  it('found pages that mention them', () => {
-    expect(mentions).toEqual(expect.arrayContaining(['/features', '/pricing']))
+  it('found the pages that describe them', () => {
+    expect(mentions(BUILT[0][1])).toEqual(expect.arrayContaining(['/features', '/pricing', '/solutions/delinquency', '/integrations']))
+    expect(mentions(BUILT[2][1])).toEqual(expect.arrayContaining(['/features', '/solutions/owner-reporting', '/solutions/maintenance']))
   })
 
-  it('lists online rent payments under Not available yet on /features and /pricing', () => {
-    for (const p of ['/features', '/pricing']) expect(notYet(p), p).toMatch(/online rent payments/i)
-  })
-
-  it('lists the assistant reading your books under Not available yet on /features', () => {
-    expect(notYet('/features')).toMatch(READS)
-  })
-
-  it('heads each of those parts "Not available yet"', () => {
-    expect(notYet('/features')).toMatch(/^\s*Not available yet/)
-    expect(notYet('/pricing')).toMatch(/not available yet/)
-  })
-
-  for (const p of mentions) {
-    it(`${p} lists them under Not available yet, or marks them Coming`, () => {
-      const listed = (PAYMENTS.test(shown.get(p)!) ? PAYMENTS.test(notYet(p)) : true) && (READS.test(shown.get(p)!) ? READS.test(notYet(p)) : true)
-      if (!listed) expect(html.get(p)!).toContain('class="lp-coming"')
+  for (const [what, re] of BUILT) {
+    it(`no page lists ${what} under Not available yet or marks it Coming`, () => {
+      for (const p of mentions(re)) {
+        expect(notYet(p), `${p} lists ${what} as not available`).not.toMatch(re)
+        expect(html.get(p)!, `${p} names ${what} and carries a Coming chip`).not.toContain('class="lp-coming"')
+      }
     })
   }
+
+  it('/features describes online rent payments, autopay and owners paying in outside Not available yet', () => {
+    const t = outsideNotYet('/features')
+    expect(t).toMatch(/Rent paid online/)
+    expect(t).toMatch(/Autopay/)
+    expect(t).toMatch(/Owners add money/)
+    expect(html.get('/features')!).toContain('id="payments"')
+  })
+
+  it('says online payments go through the company\'s own Stripe account', () => {
+    for (const p of ['/features', '/pricing', '/solutions/delinquency', '/integrations']) {
+      expect(shown.get(p)!, p).toMatch(/your company.s own Stripe account/)
+    }
+  })
+
+  it('claims card payments only with Stripe Connect', () => {
+    // With a company's own Stripe keys the PMS takes bank (ACH) payments only
+    // (src/pms/payments.py); card is Stripe Connect's (src/pms/connect.py).
+    for (const p of PAGES) {
+      for (const line of sentences(p).filter((l) => /\b(by|or) card\b|\bcard payments?\b|\bpay by card\b/i.test(l))) {
+        expect(line, p).toMatch(/Stripe Connect/)
+      }
+    }
+  })
+
+  it("puts Occupella's own fee on online payments on the hosted version only", () => {
+    for (const p of PAGES) {
+      for (const line of sentences(p).filter((l) => /small fee on each/i.test(l))) expect(line, p).toMatch(/hosted/)
+    }
+    expect(shown.get('/pricing')).toMatch(/In a copy you run yourself, tenants pay through your company.s own Stripe account and the only cost is Stripe.s own fee\./)
+  })
+
+  it('says the emails need the server\'s email set up', () => {
+    expect(shown.get('/features')).toMatch(/Once your server.s email is set up, turn each on in Company setup/)
+  })
+
+  it('never says owners or tenants sign in on app.occupella.com', () => {
+    for (const p of PAGES) {
+      for (const line of sentences(p)) expect(line, p).not.toMatch(/(owners?|tenants?)\b[^.]*\bsign[^.]*app\.occupella\.com/i)
+    }
+  })
+})
+
+describe('what the code does not have stays said plainly', () => {
+  // Not in Occupella-PMS: listing syndication ("Nothing is syndicated"), a real
+  // screening partner (only a fake one for CI), texting ("sends no text"), and
+  // Occupella's hosted assistant reading the books (any AI connected by API key
+  // can). The NEVER list above keeps the first three from being implied.
+  it('/features lists them under Not available yet', () => {
+    const t = notYet('/features')
+    expect(t).toMatch(/^\s*Not available yet/)
+    expect(t).toMatch(/Occupella.s hosted assistant reading your books/)
+    expect(t).toMatch(/Any AI you connect with an API key can do this today/)
+    expect(t).toMatch(/Listing syndication: listings are on your own public page, not sent to other sites\./)
+    expect(t).toMatch(/Tenant screening: Occupella doesn.t screen applicants\./)
+  })
+
+  it('no page says the assistant reads your books', () => {
+    for (const p of PAGES) {
+      expect(outsideNotYet(p), p).not.toMatch(/assistant (reads|answers from) your books|assistant reading your books|answers from your books/i)
+    }
+  })
+
+  it('/features says "Connect your own AI", as part of the open-source PMS', () => {
+    expect(html.get('/features')!).toContain('id="connect-ai"')
+    expect(shown.get('/features')).toMatch(/Connect your own AI It.s in the open-source PMS, for any AI\./)
+  })
 
   it('says card payments come with bank payments, not after them', () => {
     for (const p of PAGES) expect(shown.get(p)!, p).not.toMatch(/bank first/i)
@@ -201,7 +272,8 @@ describe('what is not available yet is listed under Not available yet', () => {
 })
 
 describe('the owner and tenant portals', () => {
-  // Built, and Coming on app.occupella.com until PORTALS_LIVE.
+  // In the open-source PMS: owners and tenants sign in to the company's own
+  // copy (PORTALS_LIVE, on since 2026-12-02).
   const SIGN_IN_ARRIVES = /once (owner |tenant |that )?sign-in arrives/i
 
   if (PORTALS_LIVE) {
@@ -287,7 +359,7 @@ describe('the fixes in the founder\'s copy of 2026-11-22', () => {
 
 describe('the online payment fee', () => {
   it('is written in words, with no figure, until one is set', () => {
-    // Not a card while online payments aren't available: a note under them.
+    // A note under the cards, not a card: payments are part of the free books.
     expect(OFFER.map((o) => o.key)).toEqual(['books', 'ai'])
     for (const words of [PAYMENTS_NOTE.t, PAYMENTS_NOTE.b]) expect(words).not.toMatch(/\d/)
   })
@@ -360,11 +432,13 @@ describe('sign-up (founder, 2026-12-02)', () => {
     const said = (h: string) => text(h.replace(/&#x27;|&rsquo;/g, "'")).trim()
     const page = signup.split('<footer')[0]
     expect(said(between(page, '<h1', '</h1>') + '</h1>')).toBe('Sign up for Occupella')
-    const first = "Occupella isn't open to new companies yet. Leave your email and we'll write to you when it opens."
+    // The waitlist is for the hosted version; the code is open today.
+    const first = "Occupella's hosted version isn't open to new companies yet. Leave your email and we'll write to you when it opens."
     const lede = between(page, '</h1>', '<form')
     expect(said(lede)).toBe(first)
     const after = between(page, '</form>', '</section>')
     expect(said(after)).toContain('The code is on GitHub today, free to run on your own server.')
+    expect(said(after)).toContain('online rent payments and the owner and tenant portals included')
     expect(links(after)).toEqual([{ href: GITHUB_URL, words: 'GitHub' }])
     // No closing band: its button would be "Sign up" to this same page.
     expect(signup).not.toContain('class="lp-close"')
