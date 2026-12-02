@@ -1,4 +1,5 @@
 import { Blocks, SectionHead, SitePageShell, type Block } from "../Site";
+import { PAGE_PHOTOS } from "../photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /solutions/leasing: one job, a vacant unit, from the listing to the signed
@@ -80,6 +81,7 @@ export default function Leasing() {
           Occupella&rsquo;s own signing page. Renewals are tracked 90 days out.
         </>
       }
+      photo={PAGE_PHOTOS["/solutions/leasing"]}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>
         <div className="lp-wrap">

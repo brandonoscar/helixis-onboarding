@@ -1,5 +1,6 @@
 import { Blocks, Checks, SectionHead, SitePageShell, type Block } from "./Site";
 import { BOOKS_EMAIL_LIVE, BOOKS_LIVE, CHAT_READS_ONLY, PORTALS_LIVE } from "./lib/releaseState";
+import { PAGE_PHOTOS } from "./photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /features — what Occupella does, in detail.
@@ -330,6 +331,7 @@ export default function Features() {
         </>
       }
       css={css}
+      photo={PAGE_PHOTOS["/features"]}
       close={{
         title: "Run your books in Occupella",
         body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens, then bring your records over with the switching tool.",

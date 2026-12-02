@@ -1,4 +1,5 @@
 import { CTA, Coming, Reveal, SitePageShell } from "./Site";
+import { PAGE_PHOTOS } from "./photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /pricing
@@ -273,6 +274,7 @@ export default function Pricing() {
         </>
       }
       css={css}
+      photo={PAGE_PHOTOS["/pricing"]}
       close={{
         title: "Free to use when it opens",
         body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. The code is on GitHub today, free to run yourself.",

@@ -1,5 +1,6 @@
 import { Blocks, SectionHead, SitePageShell, type Block } from "../Site";
 import { PORTALS_LIVE } from "../lib/releaseState";
+import { PAGE_PHOTOS } from "../photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /solutions/owner-reporting: one job, an owner's money, from the rent that
@@ -82,6 +83,7 @@ export default function OwnerReporting() {
           agree with each other.
         </>
       }
+      photo={PAGE_PHOTOS["/solutions/owner-reporting"]}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>
         <div className="lp-wrap">

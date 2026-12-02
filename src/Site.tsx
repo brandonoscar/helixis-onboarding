@@ -4,6 +4,7 @@ import "@fontsource-variable/ibm-plex-sans";
 import { AnalyticsOptOut, TrackingOptOut } from "./ConsentBar";
 import { SIGNUP_LABEL, SIGNUP_PATH } from "./components/Waitlist";
 import { APP_URL, DEMO_URL, GITHUB_URL } from "./lib/urls";
+import { creditFor, type PagePhoto } from "./photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // SITE CHROME — the nav, the footer, and everything more than one page
@@ -278,6 +279,16 @@ export const siteCss = `
   /* Above a section's heading it stands alone, not after a word. */
   .lp-section-head > .lp-coming { margin-left: 0; }
 
+  /* ── a New York photograph under a page's opening (src/photos.ts): cropped
+     to a wide band, its place and credit under it ── */
+  .lp-photo { margin: 48px 0 0; }
+  .lp-photo img {
+    display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; max-height: 440px;
+    object-fit: cover; border-radius: 14px; filter: saturate(0.85);
+  }
+  @media (max-width: 759px) { .lp-photo img { aspect-ratio: 3 / 2; } }
+  .lp-photo-credit { margin-top: 10px; font-size: 12px; line-height: 1.4; color: var(--ink-muted); }
+
   /* ── video: a plain container. The recordings carry their own window
      chrome, so the page adds none: no fake browser bar, no tilt, no glow.
      width/height on the <video> plus aspect-ratio reserve the box before a
@@ -544,6 +555,27 @@ export function DemoLink({
     <a className={className} href={url} onClick={onClick}>
       Book a demo
     </a>
+  );
+}
+
+/**
+ * A New York photograph with its place and credit under it (src/photos.ts).
+ * Lazy, since it sits below a page's opening words.
+ */
+export function PhotoFigure({ photo, className = "lp-photo" }: { photo: PagePhoto; className?: string }) {
+  return (
+    <figure className={className}>
+      <img
+        src={photo.src}
+        width={photo.width}
+        height={photo.height}
+        alt={photo.alt}
+        loading="lazy"
+        decoding="async"
+        style={photo.focus ? { objectPosition: photo.focus } : undefined}
+      />
+      <figcaption className="lp-photo-credit">{creditFor(photo)}</figcaption>
+    </figure>
   );
 }
 
@@ -1039,12 +1071,15 @@ export function SitePageShell({
   css,
   children,
   close,
+  photo,
 }: {
   active?: SitePage;
   title: string;
   lede: React.ReactNode;
   css?: string;
   children: React.ReactNode;
+  /** A New York photograph under the opening (src/photos.ts). */
+  photo?: PagePhoto;
   /** The closing band's words; null for none (the sign-up page, whose
    *  band would be a "Sign up" button to itself). */
   close?: { title?: string; body?: string } | null;
@@ -1062,6 +1097,7 @@ export function SitePageShell({
           <p className="lp-lede rise" style={{ "--d": "80ms" } as React.CSSProperties}>
             {lede}
           </p>
+          {photo ? <PhotoFigure photo={photo} /> : null}
         </div>
       </header>
       {children}

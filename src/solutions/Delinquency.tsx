@@ -1,4 +1,5 @@
 import { Blocks, SectionHead, SitePageShell, type Block } from "../Site";
+import { PAGE_PHOTOS } from "../photos";
 
 // ─────────────────────────────────────────────────────────────────────
 // /solutions/delinquency: one job, late rent, from the due date to the late
@@ -88,6 +89,7 @@ export default function Delinquency() {
           them rent first.
         </>
       }
+      photo={PAGE_PHOTOS["/solutions/delinquency"]}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>
         <div className="lp-wrap">
