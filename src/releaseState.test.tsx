@@ -5,6 +5,12 @@
  * and the pages are read as a visitor reads them: off, the true fallback;
  * on, the approved wording. So flipping a flag is a one-line change these
  * tests already cover, and a flag that stops reaching its page fails here.
+ *
+ * Since 2026-12-02 the home page is the code and a waitlist: of these flags
+ * only BOOKS_LIVE reaches it (the hero's note). The tour of the portals and
+ * the "Connect the AI you already use" section went from it, so those flags
+ * are read on /features and the solutions pages, and the home page is held
+ * to showing neither.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -29,11 +35,9 @@ async function site(flags: Partial<Flags>) {
   vi.resetModules()
   vi.doMock('./lib/releaseState', () => ({ ...OFF, ...flags }))
   const { render } = await import('./entry-server')
-  const landing = await import('./Landing')
   return {
     html: (p: string) => render(p),
     shown: (p: string) => text(render(p)),
-    tour: landing.TOUR,
   }
 }
 
@@ -58,12 +62,11 @@ describe('BOOKS_LIVE: the hosted books are running [after A]', () => {
     expect(s.shown('/')).not.toMatch(/use ours/i)
   })
 
-  it('on: the hero and Open source add the hosted copy', async () => {
+  it('on: the hero adds the hosted copy', async () => {
     const s = await site({ BOOKS_LIVE: true })
     expect(s.shown('/')).toContain(
       'Apache-2.0. Run it on your own server with one Docker command, or use ours at no cost.',
     )
-    expect(s.shown('/')).toContain('Or use ours, which runs the same code.')
   })
 
   it('off: no "Connect your own AI" on the home page or /features', async () => {
@@ -74,14 +77,13 @@ describe('BOOKS_LIVE: the hosted books are running [after A]', () => {
     expect(s.shown('/features')).toContain('The assistant reading your books and proposing drafts your staff approve.')
   })
 
-  it('on: "Connect your own AI" on both, and /features points to it', async () => {
+  it('on: "Connect your own AI" on /features, which points to it; the home page stays short', async () => {
     const s = await site({ BOOKS_LIVE: true })
-    for (const p of ['/', '/features']) {
-      expect(s.shown(p), p).toContain('An admin makes an API key in Settings.')
-      expect(s.shown(p), p).toContain('Nothing happens until someone on your staff approves it.')
-      expect(s.shown(p), p).toContain("The key's database role can't record a payment, a charge, a bill or a draw.")
-    }
-    expect(s.shown('/')).toContain('Connect the AI you already use.')
+    expect(s.shown('/features')).toContain('An admin makes an API key in Settings.')
+    expect(s.shown('/features')).toContain('Nothing happens until someone on your staff approves it.')
+    expect(s.shown('/features')).toContain("The key's database role can't record a payment, a charge, a bill or a draw.")
+    expect(s.shown('/')).not.toContain('An admin makes an API key in Settings.')
+    expect(s.html('/')).not.toContain('id="connect-ai"')
     expect(s.shown('/features')).toContain('Connect your own AI')
     expect(s.shown('/features')).toContain(
       'Any AI you connect with an API key can do this today (see Connect your own AI).',
@@ -106,8 +108,6 @@ describe('BOOKS_EMAIL_LIVE: the hosted books send email [after A, and the email 
 describe('PORTALS_LIVE: owners and tenants sign in on app.occupella.com [after B]', () => {
   it('off: the portals and tenant requests carry the Coming chip', async () => {
     const s = await site({ PORTALS_LIVE: false })
-    expect(s.tour.filter((r) => /portal/i.test(r.who)).every((r) => r.coming)).toBe(true)
-    expect(part(s.html('/'), 'id="tour"')).toContain('Tenant portal<span class="lp-coming">Coming</span>')
     expect(part(s.html('/features'), 'id="portals"')).toContain('class="lp-coming"')
     expect(s.html('/features')).toContain('Tenant requests<span class="lp-coming">Coming</span>')
     expect(s.shown('/features')).toContain('Owners and tenants sign in to them on app.occupella.com once that sign-in arrives.')
@@ -117,9 +117,7 @@ describe('PORTALS_LIVE: owners and tenants sign in on app.occupella.com [after B
 
   it('on: no chip and no "once sign-in arrives" on any of them', async () => {
     const s = await site({ PORTALS_LIVE: true })
-    expect(s.tour.some((r) => r.coming)).toBe(false)
     expect(s.html('/')).not.toContain('class="lp-coming"')
-    expect(s.shown('/')).not.toContain('signing in to it on app.occupella.com is coming')
     expect(part(s.html('/features'), 'id="portals"')).not.toContain('class="lp-coming"')
     expect(s.html('/features')).not.toContain('Tenant requests<span class="lp-coming">')
     expect(s.shown('/features')).toContain('Owners and tenants sign in with the email you invite them at.')
@@ -129,7 +127,13 @@ describe('PORTALS_LIVE: owners and tenants sign in on app.occupella.com [after B
     for (const p of ['/solutions/maintenance', '/solutions/owner-reporting']) {
       expect(s.html(p), p).not.toContain('class="lp-coming"')
     }
-    expect(s.shown('/')).toContain('They file repair requests and write to your staff from the same page.')
+  })
+
+  it('either way: the home page shows no portal', async () => {
+    for (const PORTALS_LIVE of [false, true]) {
+      const s = await site({ PORTALS_LIVE })
+      expect(s.shown('/'), String(PORTALS_LIVE)).not.toMatch(/owner portal|tenant portal/i)
+    }
   })
 })
 
@@ -166,7 +170,8 @@ describe('every flag on at once', () => {
     const s = await site({ BOOKS_LIVE: true, BOOKS_EMAIL_LIVE: true, PORTALS_LIVE: true, CHAT_READS_ONLY: true })
     for (const p of ['/', '/features', '/security', '/pricing']) expect(s.html(p), p).not.toContain('class="lp-coming"')
     // What still isn't available stays listed as such.
-    expect(s.shown('/')).toContain('Not available yet')
     expect(s.shown('/features')).toContain('Not available yet')
+    // And the home page stays the code and a waitlist.
+    expect(s.html('/')).toContain('id="waitlist"')
   })
 })

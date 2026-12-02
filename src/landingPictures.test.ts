@@ -4,9 +4,8 @@
  *
  * - Each photo is a JPEG of exactly the size its <img> declares, light enough for a first visit,
  *   and credited in public/shots/photos/CREDITS.md with where it came from and why it may be used.
- * - Each screen of the books is a 1600 x 1000 JPEG, with words a screen reader can read.
- * - A screen of a portal whose sign-in is still coming says so (the Coming chip), until
- *   PORTALS_LIVE (src/lib/releaseState.ts) says it isn't.
+ * - The screen of the books (the rent roll, since 2026-12-02 the only one: the page is the code
+ *   and a waitlist) is a 1600 x 1000 JPEG, with words a screen reader can read.
  */
 
 import { readFileSync, statSync } from 'node:fs'
@@ -14,8 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { PHOTOS, SHOT, TOUR } from './Landing'
-import { PORTALS_LIVE } from './lib/releaseState'
+import { HERO_SHOT, PHOTOS, SHOT } from './Landing'
 
 function publicFile(sitePath: string): string {
   return fileURLToPath(new URL(`../public${sitePath}`, import.meta.url))
@@ -58,34 +56,31 @@ describe("the home page's photos", () => {
   }
 })
 
-describe("the home page's screens of the books", () => {
-  const screens = [...TOUR.map((r) => r.src), '/shots/books/rent-roll.jpg']
-
-  for (const src of screens) {
-    it(`${src} is a 1600 x 1000 JPEG under 200 KB`, () => {
-      expect(jpegSize(readFileSync(publicFile(src)))).toEqual(SHOT)
-      expect(statSync(publicFile(src)).size).toBeLessThan(200_000)
-    })
-  }
-
-  it('describes each screen in words', () => {
-    for (const r of TOUR) expect(r.alt.length, r.src).toBeGreaterThan(60)
+describe("the home page's screen of the books", () => {
+  it(`${HERO_SHOT.src} is a 1600 x 1000 JPEG under 200 KB`, () => {
+    expect(jpegSize(readFileSync(publicFile(HERO_SHOT.src)))).toEqual(SHOT)
+    expect(statSync(publicFile(HERO_SHOT.src)).size).toBeLessThan(200_000)
   })
 
-  it('marks a portal whose sign-in is still coming', () => {
-    for (const r of TOUR.filter((r) => /portal/i.test(r.who))) expect(r.coming, r.who).toBe(!PORTALS_LIVE)
+  it('describes it in words, and the page shows it', async () => {
+    expect(HERO_SHOT.alt.length).toBeGreaterThan(60)
+    const { render } = await import('./entry-server')
+    const html = render('/')
+    expect(html).toContain(`src="${HERO_SHOT.src}"`)
+    expect(html).toContain(`alt="${HERO_SHOT.alt.replace(/'/g, '&#x27;')}"`)
   })
 })
 
 describe('the home page leads to the open-source repository (founder, 2026-11-15)', () => {
-  it("makes GitHub the first button, beside the hosted sign-up", async () => {
+  it("makes GitHub the first button, beside the waitlist", async () => {
     const { render } = await import('./entry-server')
     const { GITHUB_URL } = await import('./lib/urls')
     const html = render('/')
     const hero = html.slice(html.indexOf('class="lp-hero-ctas'), html.indexOf('class="lp-stage"'))
     const first = hero.match(/href="([^"]+)"/)
     expect(first?.[1]).toBe(GITHUB_URL)
-    expect(hero).toContain('href="/start"')
+    expect(hero).toContain('href="/#waitlist"')
+    expect(hero).not.toContain('href="/start"')
     expect(html).toContain('Read the code on GitHub')
   })
 })

@@ -61,7 +61,7 @@ const STATIC_ROUTES: MarketingRoute[] = [
     name: "landing",
     title: "Occupella | Free property management software with trust accounting",
     description:
-      "The rent roll, leases and e-signing, bills, owner draws, month-end and owner statements, with trust accounting under it all. Free to use.",
+      "Free, open-source property management software with trust accounting built in. Read the code on GitHub, or join the waitlist for the hosted version.",
     inSitemap: true,
     source: "src/Landing.tsx",
     changefreq: "weekly",

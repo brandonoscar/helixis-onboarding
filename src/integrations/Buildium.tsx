@@ -62,8 +62,8 @@ export default function BuildiumIntegration() {
         </>
       }
       close={{
-        title: "Start free, then bring your files",
-        body: "Make your account, add your trust bank accounts and bring your Buildium records in. No card to start.",
+        title: "Join the waitlist, then bring your files",
+        body: "Occupella isn't open to new companies yet. Join the waitlist and we'll email you when it opens. Then you add your trust bank accounts and bring your Buildium records in.",
       }}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>

@@ -16,10 +16,13 @@
  * [after A] The hosted books are running: app.occupella.com/books/health
  * answers 200 (on 2026-11-22 it answers 503).
  *
- * On: the home hero adds "or use ours at no cost", the Open source section
- * adds "Or use ours, which runs the same code", and the "Connect the AI you
- * already use" section appears on the home page and /features (with the
- * pointer to it from /features' Not available yet list).
+ * On: the home hero's note adds "or use ours at no cost", and "Connect your
+ * own AI" appears on /features (with the pointer to it from /features' Not
+ * available yet list). Since 2026-12-02 the home page is the code and a
+ * waitlist, with no Open source or Connect the AI section of its own.
+ *
+ * ⚠ It does not open sign-up: every page's call to action is the waitlist
+ * (components/Waitlist.tsx) until the founder says sign-up is open.
  */
 export const BOOKS_LIVE: boolean = false;
 
@@ -36,9 +39,10 @@ export const BOOKS_EMAIL_LIVE: boolean = false;
  * [after B] Owner and tenant portals: Supabase migration 0114 is applied and
  * an owner and a tenant have each signed in once on app.occupella.com.
  *
- * On: the Coming chips come off the owner and tenant portals (home page
- * tour, /features, /solutions/owner-reporting) and tenant requests (/features,
- * /solutions/maintenance), with the "once sign-in arrives" sentences.
+ * On: the Coming chips come off the owner and tenant portals (/features,
+ * /solutions/owner-reporting) and tenant requests (/features,
+ * /solutions/maintenance), with the "once sign-in arrives" sentences. (The
+ * home page's tour of the portals went on 2026-12-02.)
  */
 export const PORTALS_LIVE: boolean = false;
 

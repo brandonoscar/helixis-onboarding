@@ -1,4 +1,4 @@
-import { Coming, Reveal, SitePageShell } from "./Site";
+import { CTA, Coming, Reveal, SitePageShell } from "./Site";
 
 // ─────────────────────────────────────────────────────────────────────
 // /pricing
@@ -77,7 +77,7 @@ type Card = {
   forWho: string;
   coming?: boolean;
   featured?: boolean;
-  cta?: { href: string; label: string };
+  cta?: { readonly href: string; readonly label: string };
 };
 
 /** What Occupella costs: the books, and the add-on. */
@@ -90,7 +90,7 @@ export const OFFER: Card[] = [
     forWho:
       "Trust accounting, the rent roll, leases and e-signing, bills, owner draws, month-end, owner statements, reports, maintenance, leasing and the switching tool.",
     featured: true,
-    cta: { href: "/start", label: "Start free" },
+    cta: CTA,
   },
   {
     key: "ai",
@@ -161,8 +161,8 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     q: "Is Occupella really free?",
     a: (
       <>
-        Yes. The books are free to use and open source, with no card to start and no trial
-        that ends. We earn money from the AI assistant and, once online rent payments are
+        Yes. The books are free to use and open source, with no card and no trial that
+        ends. We earn money from the AI assistant and, once online rent payments are
         available, from a small fee on each one.
       </>
     ),
@@ -274,8 +274,8 @@ export default function Pricing() {
       }
       css={css}
       close={{
-        title: "Start free today",
-        body: "Make your account and bring your records over with the switching tool. No card to start.",
+        title: "Free to use when it opens",
+        body: "Occupella isn't open to new companies yet. Join the waitlist and we'll email you when it opens. The code is on GitHub today, free to run yourself.",
       }}
     >
       <section>
@@ -310,7 +310,7 @@ export default function Pricing() {
               {PLANS.map((p) => (
                 <OfferCard
                   key={p.key}
-                  c={{ ...p, featured: false, cta: { href: "/start", label: "Start free" } }}
+                  c={{ ...p, featured: false, cta: CTA }}
                 />
               ))}
             </div>
@@ -330,7 +330,7 @@ export default function Pricing() {
       <section className="lp-section">
         <div className="lp-wrap">
           <Reveal>
-            <h2 className="lp-h2">Questions before you sign up</h2>
+            <h2 className="lp-h2">Questions about pricing</h2>
           </Reveal>
           <div className="pr-faq">
             {FAQ.map((f) => (

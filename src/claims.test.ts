@@ -19,12 +19,19 @@
  * instead of a Coming chip beside it. The portals keep their Coming chips
  * until PORTALS_LIVE (src/lib/releaseState.ts); releaseState.test.tsx renders
  * the pages with each flag on and off.
+ *
+ * And for the founder's call of 2026-12-02 ("I want the landing page to be the
+ * GitHub and a waiting list"): app.occupella.com is not open to new
+ * companies, so no page offers a sign-up. Every call to action is "Join the
+ * waitlist", to the form on the home page, and the home page is the code on
+ * GitHub, that form and a few facts.
  */
 import { describe, expect, it } from 'vitest'
 
+import { WAITLIST_HREF } from './components/Waitlist'
 import { render } from './entry-server'
 import { PORTALS_LIVE } from './lib/releaseState'
-import { DEMO_URL } from './lib/urls'
+import { APP_URL, DEMO_URL, GITHUB_URL } from './lib/urls'
 import { OFFER, PAYMENTS_NOTE, PLANS } from './Pricing'
 import { MARKETING_ROUTES } from './seo/routes'
 
@@ -68,6 +75,14 @@ const outsideNotYet = (p: string) => {
 }
 /** What a page says above its footer. */
 const body = (p: string) => text(html.get(p)!.split('<footer')[0])
+/** The HTML from `start` to the first `end` after it; fails if either is missing. */
+function between(page: string, start: string, end: string): string {
+  const i = page.indexOf(start)
+  const j = page.indexOf(end, i)
+  expect(i, `no ${start}`).toBeGreaterThan(-1)
+  expect(j, `no ${end} after ${start}`).toBeGreaterThan(i)
+  return page.slice(i, j)
+}
 /** What the footer says (the same on every page). */
 const footer = (p: string) => text(html.get(p)!.split('<footer')[1] ?? '')
 
@@ -88,8 +103,7 @@ describe('the Buildium connector is gone', () => {
       expect(t).not.toMatch(/connect (your )?buildium/i)
       expect(t).not.toMatch(/buildium (api )?key|client secret/i)
       expect(t).not.toMatch(/for buildium (users|property managers)|works with buildium/i)
-      // The call to action is "Start free": the product is free, and only the
-      // AI add-on has a trial.
+      // No trial is offered on the free product; only the AI add-on has one.
       expect(t).not.toMatch(/start (your )?free trial/i)
     })
   }
@@ -153,20 +167,23 @@ describe('what is not available yet is listed under Not available yet', () => {
   const READS = /reads? your books|reading your books/i
   const mentions = PAGES.filter((p) => PAYMENTS.test(shown.get(p)!) || READS.test(shown.get(p)!))
 
+  // The home page named both in its own Not available yet list until it
+  // became the code and a waitlist (2026-12-02); it names neither now, and
+  // if it names one again the last test below holds it to the same rule.
   it('found pages that mention them', () => {
-    expect(mentions).toEqual(expect.arrayContaining(['/', '/features', '/pricing']))
+    expect(mentions).toEqual(expect.arrayContaining(['/features', '/pricing']))
   })
 
-  it('lists online rent payments under Not available yet on the home page, /features and /pricing', () => {
-    for (const p of ['/', '/features', '/pricing']) expect(notYet(p), p).toMatch(/online rent payments/i)
+  it('lists online rent payments under Not available yet on /features and /pricing', () => {
+    for (const p of ['/features', '/pricing']) expect(notYet(p), p).toMatch(/online rent payments/i)
   })
 
-  it('lists the assistant reading your books under Not available yet on the home page and /features', () => {
-    for (const p of ['/', '/features']) expect(notYet(p), p).toMatch(READS)
+  it('lists the assistant reading your books under Not available yet on /features', () => {
+    expect(notYet('/features')).toMatch(READS)
   })
 
   it('heads each of those parts "Not available yet"', () => {
-    for (const p of ['/', '/features']) expect(notYet(p), p).toMatch(/^\s*Not available yet/)
+    expect(notYet('/features')).toMatch(/^\s*Not available yet/)
     expect(notYet('/pricing')).toMatch(/not available yet/)
   })
 
@@ -194,11 +211,8 @@ describe('the owner and tenant portals', () => {
       expect(portals).not.toContain('class="lp-coming"')
     })
   } else {
-    it('carry the Coming chip on the home page tour', () => {
-      const tour = html.get('/')!.split('id="tour"')[1].split('</section>')[0]
-      for (const who of ['Owner portal', 'Tenant portal']) {
-        expect(tour).toMatch(new RegExp(`${who}<span class="lp-coming">Coming</span>`))
-      }
+    it('are not shown on the home page, which is the code and a waitlist', () => {
+      expect(shown.get('/')!).not.toMatch(/owner portal|tenant portal/i)
     })
 
     it('carry the Coming chip on /features, tenant requests too', () => {
@@ -247,7 +261,7 @@ describe('the fixes in the founder\'s copy of 2026-11-22', () => {
 
   it('puts Apache-2.0 in the home page hero', () => {
     const page = html.get('/')!
-    const hero = text(page.slice(page.indexOf('class="lp-hero"'), page.indexOf('id="how"')))
+    const hero = text(between(page, 'class="lp-hero"', '</header>'))
     expect(hero).toMatch(/open-source property management software/)
     expect(hero).toMatch(/Apache-2\.0\./)
   })
@@ -293,5 +307,76 @@ describe('"Book a demo"', () => {
     // demoLink.test.tsx checks the button appears once DEMO_URL is set.
     if (DEMO_URL) return
     for (const p of PAGES) expect(shown.get(p)!, p).not.toMatch(/book a demo/i)
+  })
+})
+
+describe('the waitlist (founder, 2026-12-02)', () => {
+  // Every marketing page here, the legal pages and blog posts too: each has
+  // the site header and footer, so each carries a call to action.
+  const ALL = MARKETING_ROUTES.map((r) => r.path)
+  const all = new Map(ALL.map((p) => [p, render(p)]))
+  /** Each `<a ...>words</a>` of a page, as its href and its visible words. */
+  const links = (page: string) =>
+    [...page.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], words: text(m[2]).trim() }))
+
+  it('judges every page', () => {
+    expect(ALL.length).toBeGreaterThan(PAGES.length)
+  })
+
+  it('no page says "Start free", or offers to make an account', () => {
+    for (const p of ALL) {
+      const t = text(all.get(p)!)
+      expect(t, p).not.toMatch(/start free/i)
+      expect(t, p).not.toMatch(/make your (company.s )?account|no card to start/i)
+    }
+  })
+
+  it('no page links to the sign-up', () => {
+    for (const p of ALL) expect(all.get(p)!, p).not.toMatch(/href="\/start/)
+  })
+
+  it('every page has a "Join the waitlist" link to the form', () => {
+    expect(WAITLIST_HREF).toBe('/#waitlist')
+    for (const p of ALL) {
+      const cta = links(all.get(p)!).filter((l) => l.words === 'Join the waitlist')
+      expect(cta.length, `${p} has no "Join the waitlist" link`).toBeGreaterThan(0)
+      for (const l of cta) expect(l.href, p).toBe(WAITLIST_HREF)
+    }
+  })
+
+  it('the home page has the form, under id="waitlist"', () => {
+    const form = between(html.get('/')!, 'id="waitlist"', '</section>')
+    expect(form).toMatch(/<form\b/)
+    // Each field once, with its label (React puts `name` last, so the
+    // attributes are read in any order).
+    const inputs = [...form.matchAll(/<input\b[^>]*>/g)].map((m) => m[0])
+    const input = (name: string) => inputs.filter((i) => i.includes(` name="${name}"`))
+    for (const name of ['email', 'company', 'doors_managed', 'website']) {
+      expect(input(name), name).toHaveLength(1)
+      const id = input(name)[0].match(/ id="([^"]+)"/)![1]
+      expect(form, name).toContain(`<label for="${id}">`)
+    }
+    expect(input('email')[0]).toContain('type="email"')
+    // The honeypot is out of sight and out of the tab order.
+    expect(between(form, 'class="wl-trap"', '</div>')).toContain('aria-hidden="true"')
+    expect(input('website')[0]).toContain('tabindex="-1"')
+    expect(form).toMatch(/<button[^>]*type="submit"[^>]*>Join the waitlist<\/button>/)
+    expect(form).toContain('role="status"')
+  })
+
+  it('the home page leads to the code on GitHub', () => {
+    const hero = between(html.get('/')!, 'class="lp-hero"', '</header>')
+    const first = links(hero)[0]
+    expect(first).toEqual({ href: GITHUB_URL, words: 'Read the code on GitHub →' })
+  })
+
+  it('signs in only from one small footer link, never from the header', () => {
+    for (const p of ALL) {
+      const [above, below] = all.get(p)!.split('<footer')
+      expect(below, p).toBeDefined()
+      expect(links(above).filter((l) => l.words === 'Sign in'), p).toEqual([])
+      expect(between(above, '<nav class="lp-nav"', '</nav>'), p).not.toContain(APP_URL)
+      expect(links(below).filter((l) => l.words === 'Sign in'), p).toEqual([{ href: APP_URL, words: 'Sign in' }])
+    }
   })
 })
