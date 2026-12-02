@@ -12,3 +12,11 @@ What the home page shows of Occupella itself (`TOUR` and the rent roll in `src/L
   in to them on app.occupella.com is still Coming, and the page says so beside both.
 - **Taking them again:** run the demo, sign in as its manager, owner and tenant, and capture
   `/rent-roll`, a trust bank account's Reconciliations tab, and the owner's and tenant's Overview.
+
+## The gallery (2026-12-02)
+
+`GALLERY` in `src/Landing.tsx`: twelve more screens of the same demo company (Dashboard, a property,
+a lease's ledger, Receive payment, Bills, a short bill, month-end, work orders, a draft lease,
+Reports, the owner's bills and the tenant's payments), captured the same way from Occupella-PMS main
+at 29952d0, with the placeholder names replaced by realistic made-up ones. `month-end.jpg` was
+retaken then. No real person, company or address appears.

@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { HERO_SHOT, PHOTOS, SHOT } from './Landing'
+import { GALLERY, HERO_SHOT, PHOTOS, SHOT } from './Landing'
 
 function publicFile(sitePath: string): string {
   return fileURLToPath(new URL(`../public${sitePath}`, import.meta.url))
@@ -68,6 +68,28 @@ describe("the home page's screen of the books", () => {
     const html = render('/')
     expect(html).toContain(`src="${HERO_SHOT.src}"`)
     expect(html).toContain(`alt="${HERO_SHOT.alt.replace(/'/g, '&#x27;')}"`)
+  })
+})
+
+describe("the home page's gallery of the books (founder, 2026-12-02: more of the product)", () => {
+  for (const g of GALLERY) {
+    it(`${g.src} is a 1600 x 1000 JPEG under 200 KB, described in words`, () => {
+      expect(jpegSize(readFileSync(publicFile(g.src)))).toEqual(SHOT)
+      expect(statSync(publicFile(g.src)).size).toBeLessThan(200_000)
+      expect(g.alt.length).toBeGreaterThan(60)
+    })
+  }
+
+  it('shows every screen once, each with its caption, below the hero', async () => {
+    expect(new Set(GALLERY.map((g) => g.src)).size).toBe(GALLERY.length)
+    const { render } = await import('./entry-server')
+    const html = render('/')
+    const gallery = html.slice(html.indexOf('id="inside"'), html.indexOf('id="in-the-code"'))
+    expect(html.indexOf('id="inside"')).toBeGreaterThan(html.indexOf('class="lp-hero'))
+    for (const g of GALLERY) {
+      expect(gallery).toContain(`src="${g.src}"`)
+      expect(gallery).toContain(g.title.replace(/'/g, '&#x27;'))
+    }
   })
 })
 

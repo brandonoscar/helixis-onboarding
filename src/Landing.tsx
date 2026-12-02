@@ -100,6 +100,14 @@ const css = `
   }
   .lp-shot img { display: block; width: 100%; height: auto; }
 
+  /* ── inside Occupella: more screens of the demo company, two a row ── */
+  .lp-gallery { margin-top: 36px; display: grid; gap: 40px 32px; }
+  @media (min-width: 820px) { .lp-gallery { grid-template-columns: repeat(2, 1fr); } }
+  .lp-gallery-item { margin: 0; min-width: 0; }
+  .lp-gallery-item figcaption { margin-top: 14px; }
+  .lp-gallery-t { display: block; font-size: 17px; font-weight: 600; color: var(--ink); }
+  .lp-gallery-b { display: block; margin-top: 4px; font-size: 15px; line-height: 1.55; color: var(--ink-muted); }
+
   /* ── what's in the code, beside Soho's fire escapes ── */
   .lp-trust-photo {
     display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px;
@@ -170,6 +178,86 @@ export const HERO_SHOT = {
   src: "/shots/books/rent-roll.jpg",
   alt: "Occupella's rent roll: each lease with its property, unit, tenants, start and end, rent, market rent, deposit and balance.",
 } as const;
+
+/**
+ * More screens of the same demo company (2026-12-02, the founder: more of the
+ * product on the page), each with its caption and words a screen reader reads.
+ * Captured from Occupella-PMS main (29952d0); public/shots/books/README.md.
+ */
+export const GALLERY = [
+  {
+    src: "/shots/books/dashboard.jpg",
+    title: "What needs attention",
+    caption: "Late rent, a deposit due back, expired vendor insurance, month-ends to approve, draws ready.",
+    alt: "The staff Dashboard's Needs attention list: a deposit due back, a vendor's expired insurance, an overdue bill, three late rents with Send reminder, two month-ends waiting for approval, owner draws ready and an application to review.",
+  },
+  {
+    src: "/shots/books/property.jpg",
+    title: "A 48-unit property",
+    caption: "Each unit's size, tenant, rent, market rent and what they owe.",
+    alt: "A property's units table: each unit with its bedrooms, baths and square feet, an Occupied badge, the tenant, the rent, the market rent and what they owe, with a link to the lease.",
+  },
+  {
+    src: "/shots/books/lease-ledger.jpg",
+    title: "A lease's ledger",
+    caption: "Charges, payments and the running balance, with each payment's receipt.",
+    alt: "A lease page on its Ledger tab: $675.00 balance due, the rent charge, a partial payment, the running balance, the payment's receipt, and PDF, CSV and Excel exports.",
+  },
+  {
+    src: "/shots/books/receive-payment.jpg",
+    title: "Receive a payment",
+    caption: "Rent first, oldest first. Anything extra is held as prepaid rent, and the tenant is emailed a receipt.",
+    alt: "The Receive payment side panel over a lease: $675.00 by check number 2104, paying what is owed, rent first, oldest first.",
+  },
+  {
+    src: "/shots/books/bills.jpg",
+    title: "Bills",
+    caption: "Entered, waiting for the owner, ready to pay, short, partly paid.",
+    alt: "The Bills page's Unpaid tab: six vendor bills, each with its due day, property, memo, reference, amount and status: partly paid and overdue, ready to pay, waiting for owner, and short.",
+  },
+  {
+    src: "/shots/books/bill.jpg",
+    title: "A bill the owner can't cover yet",
+    caption: "What is held from the owner, and one button to ask them for the rest.",
+    alt: "A $24,000.00 roof replacement bill marked Short: $3,040.00 held from the owner's balance, the $20,960.00 she needs to send, and a button to ask her for it.",
+  },
+  {
+    src: "/shots/books/month-end.jpg",
+    title: "Month-end",
+    caption: "Bank against books, outstanding items, a difference of $0.00. One person prepares, another approves.",
+    alt: "A trust bank account's reconciliation: bank balance, outstanding withdrawal, adjusted bank balance against book cash, a $0.00 difference and a Ties out badge, prepared by one staff member and waiting for another's approval.",
+  },
+  {
+    src: "/shots/books/work-orders.jpg",
+    title: "Work orders",
+    caption: "Vendors, priority and status, on-call staff and recurring jobs.",
+    alt: "The open work orders: four jobs, each with its property and unit, vendor, priority badge and status, with buttons for On call, Recurring and New work order.",
+  },
+  {
+    src: "/shots/books/draft-lease.jpg",
+    title: "Leases signed in Occupella",
+    caption: "Each signer's progress, the signed PDF and its signing certificate.",
+    alt: "A lease renewal partly signed: one of two signers has signed, with links to the lease PDF and its signing certificate.",
+  },
+  {
+    src: "/shots/books/reports.jpg",
+    title: "Reports",
+    caption: "Balance sheet, income statements, cash flow, rent roll, delinquency, 1099s and more, as PDF, Excel or CSV.",
+    alt: "The Reports page: financial, rentals, owners and vendors reports, from the balance sheet and income statements to the rent roll, delinquency, owner statements and the 1099 summary.",
+  },
+  {
+    src: "/shots/books/owner-bills.jpg",
+    title: "The owner's portal",
+    caption: "Owners approve or decline bills over their limit, and send money when a bill is short.",
+    alt: "An owner's Bills page: one bill paid, one waiting for their approval with Approve and Decline buttons, and one short on funds asking them to send $20,960.00.",
+  },
+  {
+    src: "/shots/books/tenant-payments.jpg",
+    title: "The tenant's portal",
+    caption: "Every charge and payment from the opening balance, with a receipt for each.",
+    alt: "A tenant's Payments page: rent charges and payments from the opening balance to the totals, each payment with its receipt, and PDF, CSV and Excel downloads.",
+  },
+] as const;
 
 const TOOLS = [
   {
@@ -249,6 +337,27 @@ export default function Landing() {
           </div>
         </div>
       </header>
+
+      <section className="lp-section" id="inside">
+        <div className="lp-wrap">
+          <SectionHead title="Inside Occupella.">
+            Screens from the demo company that ships with the code. Every name in them is made up.
+          </SectionHead>
+          <div className="lp-gallery">
+            {GALLERY.map((g) => (
+              <figure className="lp-gallery-item" key={g.src}>
+                <div className="lp-shot">
+                  <img src={g.src} alt={g.alt} width={SHOT.width} height={SHOT.height} loading="lazy" decoding="async" />
+                </div>
+                <figcaption>
+                  <span className="lp-gallery-t">{g.title}</span>
+                  <span className="lp-gallery-b">{g.caption}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="lp-band-bg" id="in-the-code">
         <div className="lp-wrap">
