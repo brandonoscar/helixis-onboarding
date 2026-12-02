@@ -62,7 +62,7 @@ export default function NotFound() {
     >
       <section className="lp-section">
         <div className="lp-wrap">
-          <div className="nf-links">
+          <div className="nf-links" data-cta="not_found">
             <a className="nf-link" href="/">
               <b>Home</b>
               <span>What Occupella is, in about a minute.</span>

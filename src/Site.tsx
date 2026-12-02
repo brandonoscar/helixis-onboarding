@@ -754,7 +754,7 @@ export function SiteNav({ active }: { active?: SitePage }) {
   }, [drawer]);
 
   return (
-    <nav className="lp-nav" ref={navRef} aria-label="Main">
+    <nav className="lp-nav" ref={navRef} aria-label="Main" data-cta="header">
       <div className="lp-nav-inner">
         <Wordmark />
         <ul className="lp-menu">
@@ -840,6 +840,7 @@ export function SiteNav({ active }: { active?: SitePage }) {
         aria-modal="true"
         aria-label="Site menu"
         data-open={drawer}
+        data-cta="drawer"
       >
         <div className="lp-drawer-top">
           <Wordmark />
@@ -904,7 +905,7 @@ export function CloseBand({
   github?: boolean;
 }) {
   return (
-    <section className="lp-close">
+    <section className="lp-close" data-cta="band">
       <div className="lp-close-inner">
         <Reveal>
           <h2>{title}</h2>
@@ -959,7 +960,7 @@ export const FOOTER_EXTRA: string[] = [
 
 export function SiteFooter() {
   return (
-    <footer className="lp-footer">
+    <footer className="lp-footer" data-cta="footer">
       <div className="lp-footer-inner">
         <div className="lp-footer-cols">
           <div className="lp-footer-brand">

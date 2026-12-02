@@ -37,7 +37,7 @@
  */
 
 import ts from 'typescript'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MARKETING_ROUTES } from '../seo/routes'
 
@@ -65,6 +65,14 @@ async function settle() {
   await new Promise((r) => setTimeout(r, 0))
 }
 
+/** Each listener a test started, removed after it so none counts twice. */
+const listening: Array<() => void> = []
+
+afterEach(() => {
+  while (listening.length) listening.pop()!()
+  document.body.innerHTML = ''
+})
+
 beforeEach(() => {
   posthogMock.init.mockClear()
   posthogMock.capture.mockClear()
@@ -90,12 +98,23 @@ describe('what a visitor to a public page is subjected to', () => {
   })
 
   it('sends nothing at all when no key is configured', async () => {
-    const { initAnalytics, watchStartClicks, analyticsConfigured } =
+    const { initAnalytics, watchLinkClicks, captureSite, analyticsConfigured } =
       await loadWithKey(undefined)
 
     expect(analyticsConfigured).toBe(false)
     await initAnalytics()
-    watchStartClicks()
+    listening.push(watchLinkClicks())
+    document.body.innerHTML = '<a href="/signup">Sign up</a>'
+    document.querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    captureSite('signup_submitted', {
+      already: false,
+      wants_updates: false,
+      has_company: false,
+      has_doors: false,
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+    })
     await settle()
 
     // A preview deploy and a local `npm run dev` must not reach the same
@@ -249,70 +268,114 @@ describe('the precondition the coverage claim rests on', () => {
   })
 })
 
-// ── The CTA listener ────────────────────────────────────────────────
+// ── The two calls to action ─────────────────────────────────────────
+//
+// Re-pointed 2026-12-02 from the `/start` listener (`watchStartClicks`,
+// `marketing_start_clicked`): no page links to /start any more (claims.test.ts),
+// so it counted nothing. The same four guarantees now hold for "Sign up" and
+// for GitHub; ctaClicks.test.tsx clicks every such link on the real pages.
 
-describe('the primary call to action', () => {
-  it('catches a click on any /start link, including ones added later', async () => {
-    const { watchStartClicks } = await loadWithKey('phc_test')
-    watchStartClicks()
+const CLICK = () => new MouseEvent('click', { bubbles: true, cancelable: true })
+// jsdom cannot follow a link; the page under test stays put (bubble phase,
+// so the listener under test, in the capture phase, has seen the click first).
+document.addEventListener('click', (e) => e.preventDefault())
 
-    document.body.innerHTML =
-      '<a href="/start"><span>Start setup</span></a>'
-    const inner = document.querySelector('span')!
-    inner.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+describe('the calls to action', () => {
+  it('catches a click on any /signup link, including ones added later', async () => {
+    const { watchLinkClicks } = await loadWithKey('phc_test')
+    listening.push(watchLinkClicks())
+
+    document.body.innerHTML = '<a href="/signup"><span>Sign up</span></a>'
+    document.querySelector('span')!.dispatchEvent(CLICK())
     await settle()
 
     // The click lands on the text inside the styled anchor, never on the
     // anchor itself — a listener reading `event.target` directly measures
-    // nothing. And a delegated listener is what makes the seventh /start
-    // link somebody adds measured on the day it is written, rather than
-    // silently missing the way a per-call-site onClick would be.
-    expect(posthogMock.capture).toHaveBeenCalledWith(
-      'marketing_start_clicked',
-      { page: expect.any(String) },
-    )
-  })
-
-  it('captures inside the click handler once PostHog has loaded', async () => {
-    const { initAnalytics, watchStartClicks } = await loadWithKey('phc_test')
-    await initAnalytics()
-    watchStartClicks()
-    posthogMock.capture.mockClear()
-
-    document.body.innerHTML = '<a href="/start">Start</a>'
-    document.querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-
-    // No await: the navigation the click starts does not wait either. A
-    // capture deferred to a later tick is the one that loses the race.
-    expect(posthogMock.capture).toHaveBeenCalledWith('marketing_start_clicked', {
+    // nothing. And a delegated listener is what makes the next "Sign up"
+    // somebody adds measured on the day it is written.
+    expect(posthogMock.capture).toHaveBeenCalledWith('signup_cta_clicked', {
+      location: 'body',
+      path: window.location.pathname,
       page: expect.any(String),
     })
   })
 
-  it('ignores clicks that are not the call to action', async () => {
-    const { watchStartClicks } = await loadWithKey('phc_test')
-    watchStartClicks()
+  it('names where it was: the nearest data-cta, and the page it was on', async () => {
+    const { watchLinkClicks } = await loadWithKey('phc_test')
+    listening.push(watchLinkClicks())
+    window.history.replaceState(null, '', '/pricing')
 
     document.body.innerHTML =
-      '<a href="/pricing">Pricing</a><button>Something</button>'
-    document.querySelector('a')!.dispatchEvent(
-      new MouseEvent('click', { bubbles: true }),
-    )
-    document.querySelector('button')!.dispatchEvent(
-      new MouseEvent('click', { bubbles: true }),
-    )
+      '<nav data-cta="header"><a href="/signup">Sign up</a>' +
+      '<div data-cta="drawer"><a href="https://github.com/brandonoscar/Occupella-PMS">GitHub</a></div></nav>' +
+      '<section data-cta="made-up"><a href="/signup">Sign up</a></section>'
+    for (const a of document.querySelectorAll('a')) a.dispatchEvent(CLICK())
+    await settle()
+
+    expect(posthogMock.capture.mock.calls).toEqual([
+      ['signup_cta_clicked', { location: 'header', path: '/pricing', page: 'pricing' }],
+      ['github_clicked', { location: 'drawer', path: '/pricing', page: 'pricing' }],
+      // A name nobody listed is no new row in every breakdown.
+      ['signup_cta_clicked', { location: 'body', path: '/pricing', page: 'pricing' }],
+    ])
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('catches a click on any link into the repository on GitHub', async () => {
+    const { watchLinkClicks } = await loadWithKey('phc_test')
+    listening.push(watchLinkClicks())
+
+    document.body.innerHTML =
+      '<a href="https://github.com/brandonoscar/Occupella-PMS">a</a>' +
+      '<a href="https://github.com/brandonoscar/Occupella-PMS/blob/main/docs/install.md">b</a>' +
+      '<a href="https://github.com/BrandonOscar/occupella-pms/">c</a>'
+    for (const a of document.querySelectorAll('a')) a.dispatchEvent(CLICK())
+    await settle()
+
+    expect(posthogMock.capture.mock.calls.map((c) => c[0])).toEqual([
+      'github_clicked',
+      'github_clicked',
+      'github_clicked',
+    ])
+  })
+
+  it('captures inside the click handler once PostHog has loaded', async () => {
+    const { initAnalytics, watchLinkClicks } = await loadWithKey('phc_test')
+    await initAnalytics()
+    listening.push(watchLinkClicks())
+    posthogMock.capture.mockClear()
+
+    document.body.innerHTML = '<a href="/signup">Sign up</a>'
+    document.querySelector('a')!.dispatchEvent(CLICK())
+
+    // No await: the navigation the click starts does not wait either. A
+    // capture deferred to a later tick is the one that loses the race.
+    expect(posthogMock.capture).toHaveBeenCalledWith('signup_cta_clicked', expect.objectContaining({ location: 'body' }))
+  })
+
+  it('ignores clicks that are not a call to action, /start among them', async () => {
+    const { watchLinkClicks } = await loadWithKey('phc_test')
+    listening.push(watchLinkClicks())
+
+    document.body.innerHTML =
+      '<a href="/pricing">Pricing</a><button>Something</button>' +
+      '<a href="/start">The old wizard</a><a href="/signup-later">Not it</a>' +
+      '<a href="https://github.com/brandonoscar">Someone else</a>' +
+      '<a href="https://github.com/brandonoscar/Occupella-PMS-fork">Another repo</a>' +
+      '<a href="https://example.com/signup">Another site</a>'
+    for (const el of document.querySelectorAll('a, button')) el.dispatchEvent(CLICK())
     await settle()
 
     // The other direction: a listener that fired on every click would pass
-    // the test above and make the conversion figure meaningless.
+    // the tests above and make the conversion figure meaningless.
     expect(posthogMock.capture).not.toHaveBeenCalled()
   })
 
   it('listens during the capture phase, because the click navigates away', async () => {
     const spy = vi.spyOn(document, 'addEventListener')
     try {
-      const { watchStartClicks } = await loadWithKey('phc_test')
-      watchStartClicks()
+      const { watchLinkClicks } = await loadWithKey('phc_test')
+      listening.push(watchLinkClicks())
 
       const call = spy.mock.calls.find((c) => c[0] === 'click')
       expect(call).toBeDefined()
@@ -323,6 +386,22 @@ describe('the primary call to action', () => {
     } finally {
       spy.mockRestore()
     }
+  })
+
+  it('leaves no /start tracker behind', () => {
+    // AST, not a text search: this file's own comments name the old one.
+    const found: string[] = []
+    for (const [path, src] of Object.entries(SOURCES)) {
+      if (path.includes('.test.')) continue
+      const sf = ts.createSourceFile(path, src, ts.ScriptTarget.Latest, true, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+      const walk = (n: ts.Node): void => {
+        if (ts.isIdentifier(n) && n.text === 'watchStartClicks') found.push(`${path}: watchStartClicks`)
+        if (ts.isStringLiteralLike(n) && /marketing_start_clicked|\^="\/start"/.test(n.text)) found.push(`${path}: ${n.text}`)
+        ts.forEachChild(n, walk)
+      }
+      walk(sf)
+    }
+    expect(found).toEqual([])
   })
 })
 
@@ -347,7 +426,8 @@ describe('where analytics is started', () => {
   })
 
   it('watches for CTA clicks too — an init with no events measures arrivals only', () => {
-    expect(ROUTER_SOURCE).toContain('watchStartClicks()')
+    expect(ROUTER_SOURCE).toContain('watchLinkClicks()')
+    expect(ROUTER_SOURCE).not.toContain('watchStartClicks')
   })
 })
 
@@ -395,6 +475,52 @@ describe('the wizard events', () => {
     await initAnalytics()
     await initAnalytics()
     expect(posthogMock.init).toHaveBeenCalledTimes(1)
+  })
+})
+
+// ── The sign-up's event ─────────────────────────────────────────────
+
+describe('signup_submitted', () => {
+  const SENT = {
+    already: false,
+    wants_updates: true,
+    has_company: true,
+    has_doors: false,
+    utm_source: 'newsletter',
+    utm_medium: 'email',
+    utm_campaign: null,
+  }
+
+  it('sends nothing before initAnalytics has given the client its posture', async () => {
+    const { captureSite } = await loadWithKey('phc_test')
+    captureSite('signup_submitted', SENT)
+    await settle()
+    expect(posthogMock.capture).not.toHaveBeenCalled()
+  })
+
+  it('goes through the initialised client, with exactly its properties', async () => {
+    const { initAnalytics, captureSite } = await loadWithKey('phc_test')
+    await initAnalytics()
+    posthogMock.capture.mockClear()
+    captureSite('signup_submitted', SENT)
+    await settle()
+    expect(posthogMock.capture.mock.calls).toEqual([['signup_submitted', SENT]])
+  })
+
+  it('is held back for somebody who opted out, as every event is', async () => {
+    // The opt-out is PostHog's own (opt_out_capturing_by_default, read before
+    // the first capture), so this event shares it by going through the one client.
+    localStorage.setItem('occupella_analytics_opt_out', '1')
+    try {
+      const { initAnalytics, captureSite } = await loadWithKey('phc_test')
+      await initAnalytics()
+      captureSite('signup_submitted', SENT)
+      await settle()
+      expect(posthogMock.init).toHaveBeenCalledTimes(1)
+      expect(posthogMock.init.mock.calls[0][1].opt_out_capturing_by_default).toBe(true)
+    } finally {
+      localStorage.removeItem('occupella_analytics_opt_out')
+    }
   })
 })
 

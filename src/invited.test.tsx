@@ -191,7 +191,7 @@ describe('the token never lands anywhere but the hand-off', () => {
     })
     const take = order.indexOf('takeInviteFromUrl')
     expect(take, 'takeInviteFromUrl is not called in main.tsx').toBeGreaterThan(-1)
-    for (const later of ['initAnalytics', 'watchStartClicks', 'maybeLoadVisitorTracker', 'createRoot']) {
+    for (const later of ['initAnalytics', 'watchLinkClicks', 'rememberFirstTouch', 'maybeLoadVisitorTracker', 'createRoot']) {
       expect(order.indexOf(later), later).toBeGreaterThan(take)
     }
   })

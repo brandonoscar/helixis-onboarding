@@ -2,7 +2,7 @@
  * Apollo website-visitor tracking — who is looking at the landing page.
  *
  * PostHog (lib/analytics.ts) counts ANONYMOUS traffic: how many landed, how
- * many clicked Start. This answers a different question — WHICH BUSINESS is
+ * many clicked Sign up. This answers a different question — WHICH BUSINESS is
  * looking — by resolving the visitor's IP against Apollo's firmographic data.
  * A property-management company reading the pricing page twice is a lead;
  * PostHog can only ever tell you that somebody did.

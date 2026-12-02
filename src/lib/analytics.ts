@@ -24,7 +24,7 @@
  * `cross_subdomain_cookie: true`, which resets every existing `distinct_id`.
  * That is a deliberate decision with a real cost, not a line to add quietly —
  * so this file answers the question that IS answerable within one origin
- * ("how many land, how many click Start") and claims nothing about the other.
+ * ("how many land, how many click Sign up") and claims nothing about the other.
  * Do not add `identify()` here expecting it to reach the app.
  *
  * # Privacy posture, and why it is STRICTER than the app's
@@ -203,7 +203,7 @@ export function scrubCapturedUrls(event: CaptureResult | null): CaptureResult | 
  * visitor downloaded before the home page could run, to send one pageview.
  * Now the page renders first and PostHog follows. `loaded` is set the moment
  * it arrives, so a click after that captures synchronously, inside the click
- * handler, before the navigation it starts (see watchStartClicks).
+ * handler, before the navigation it starts (see watchLinkClicks).
  */
 let pending: Promise<PostHog> | null = null
 let loaded: PostHog | null = null
@@ -236,43 +236,149 @@ export function pageName(pathname: string = window.location.pathname): string {
   return routeFor(pathname)?.name ?? 'not_found'
 }
 
+// ── Clicks on the two calls to action ───────────────────────────────
+
 /**
- * Watch for clicks on the primary call to action, wherever it is.
+ * Where on a page a call to action sits: the nearest `data-cta` around the
+ * link (Site.tsx, Landing.tsx, Pricing.tsx, NotFound.tsx, Signup.tsx), else
+ * `body`. A fixed set, so a typo in a page reads as `body` rather than as a
+ * new row in every breakdown.
+ */
+export const CTA_LOCATIONS = [
+  'header',
+  'drawer',
+  'hero',
+  'band',
+  'footer',
+  'pricing',
+  'not_found',
+  'signup_page',
+  'body',
+] as const
+export type CtaLocation = (typeof CTA_LOCATIONS)[number]
+
+/** The sign-up page every "Sign up" goes to (components/Waitlist.tsx SIGNUP_PATH). */
+const SIGNUP_PATHNAME = '/signup'
+/** The open-source repository (lib/urls.ts GITHUB_URL), and every page under it. */
+const GITHUB_REPO_PATH = '/brandonoscar/occupella-pms'
+
+/** Which call to action a link is, if either. */
+export function linkKind(href: string, here: string = window.location.href): 'signup' | 'github' | null {
+  let url: URL
+  try {
+    url = new URL(href, here)
+  } catch {
+    return null
+  }
+  const path = url.pathname.replace(/\/+$/, '') || '/'
+  if (url.origin === new URL(here).origin && path === SIGNUP_PATHNAME) return 'signup'
+  const host = url.hostname.toLowerCase()
+  if (host === 'github.com' || host === 'www.github.com') {
+    const repo = path.toLowerCase()
+    if (repo === GITHUB_REPO_PATH || repo.startsWith(`${GITHUB_REPO_PATH}/`)) return 'github'
+  }
+  return null
+}
+
+/** The `location` of a link: its nearest `data-cta`, if it is one we name. */
+export function ctaLocation(link: Element): CtaLocation {
+  const named = link.closest('[data-cta]')?.getAttribute('data-cta')
+  return (CTA_LOCATIONS as readonly string[]).includes(named ?? '') ? (named as CtaLocation) : 'body'
+}
+
+/**
+ * Watch for clicks on "Sign up" (any link to /signup) and on any link to the
+ * repository on GitHub, wherever they are: `signup_cta_clicked` and
+ * `github_clicked`, each with its `location`, the `path` it was clicked on
+ * and that page's name.
  *
- * ⚠ A DELEGATED LISTENER, NOT A HANDLER PER LINK. There are six `/start`
- * links across five files today (Landing, Pricing, Site ×3, NotFound), and a
- * per-call-site `onClick` is the fan-out this codebase has been bitten by
- * repeatedly: the seventh link somebody adds is silently unmeasured and
- * nothing fails. One listener on the document catches every one of them,
- * including links that do not exist yet.
+ * ⚠ It replaced `watchStartClicks` (`marketing_start_clicked`, on links to
+ * /start), which counted nothing once no page linked to /start (claims.test.ts,
+ * the founder's sign-up of 2026-12-02).
  *
- * `capture: true` is load-bearing — the event has to be seen during the
+ * ⚠ A DELEGATED LISTENER, NOT A HANDLER PER LINK. "Sign up" is in the header,
+ * the drawer, the hero, every closing band, the footer, the pricing cards and
+ * the 404 page, and a per-call-site `onClick` is the fan-out this codebase has
+ * been bitten by repeatedly: the next link somebody adds is silently
+ * unmeasured and nothing fails. One listener on the document catches every
+ * one of them, including links that do not exist yet (as `body` until they
+ * get a `data-cta`).
+ *
+ * `capture: true` is load-bearing: the event has to be seen during the
  * capture phase, because the click is about to navigate the page away and a
  * bubbling listener can lose the race on a slow send.
+ *
+ * Sent through the ONE client `initAnalytics` set up, so the opt-out, Do Not
+ * Track and URL scrubbing apply; before it has loaded, the event waits for it.
  */
-export function watchStartClicks(): void {
-  if (!KEY) return
+export function watchLinkClicks(): () => void {
+  if (!KEY) return () => undefined
   void client()
 
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target
-      if (!(target instanceof Element)) return
-      // `closest` rather than reading target directly: the CTA is a styled
-      // anchor and the click usually lands on the text node inside it.
-      const link = target.closest('a[href^="/start"]')
-      if (!link) return
-      const props = { page: pageName() }
-      // Loaded: capture now, inside the handler, before the page leaves.
-      // Not loaded yet (a click in the first moment): send it when it lands,
-      // which may lose the race against the navigation; that is the price
-      // of not making every visitor download PostHog up front.
-      if (loaded) loaded.capture('marketing_start_clicked', props)
-      else void client().then((posthog) => posthog.capture('marketing_start_clicked', props))
-    },
-    true,
-  )
+  const onClick = (event: MouseEvent) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    // `closest` rather than reading target directly: the CTA is a styled
+    // anchor and the click usually lands on the text node inside it.
+    const link = target.closest('a[href]')
+    if (!link) return
+    const kind = linkKind(link.getAttribute('href') ?? '')
+    if (!kind) return
+    const name = kind === 'signup' ? 'signup_cta_clicked' : 'github_clicked'
+    const props: SiteEvents['signup_cta_clicked'] = {
+      location: ctaLocation(link),
+      path: window.location.pathname,
+      page: pageName(),
+    }
+    // Loaded: capture now, inside the handler, before the page leaves.
+    // Not loaded yet (a click in the first moment): send it when it lands,
+    // which may lose the race against the navigation; that is the price
+    // of not making every visitor download PostHog up front.
+    if (loaded) loaded.capture(name, props)
+    else void client().then((posthog) => posthog.capture(name, props))
+  }
+  document.addEventListener('click', onClick, true)
+  // For tests, which start a fresh module per case and must not count one
+  // click once per listener left over from the last.
+  return () => document.removeEventListener('click', onClick, true)
+}
+
+// ── The sign-up ─────────────────────────────────────────────────────
+
+/**
+ * The site's own events and the ONLY properties each may carry. As with the
+ * wizard's below: never an email, a company name or a number of doors, only
+ * whether one was given.
+ */
+export interface SiteEvents {
+  /** A click on a link to /signup. */
+  signup_cta_clicked: { location: CtaLocation; path: string; page: string }
+  /** A click on a link to the repository on GitHub. */
+  github_clicked: { location: CtaLocation; path: string; page: string }
+  /**
+   * The sign-up form's row went in (or the email was on the list already,
+   * `already: true`). Never sent on the click, a refused insert, a field the
+   * form refused or the honeypot.
+   */
+  signup_submitted: {
+    already: boolean
+    wants_updates: boolean
+    has_company: boolean
+    has_doors: boolean
+    utm_source: string | null
+    utm_medium: string | null
+    utm_campaign: string | null
+  }
+}
+
+/**
+ * Record one of the site's events, through the client `initAnalytics` set up
+ * (nothing before it ran, nothing without a key). Fire-and-forget.
+ */
+export function captureSite<E extends keyof SiteEvents>(event: E, props: SiteEvents[E]): void {
+  if (!KEY || !started) return
+  const properties = { ...props }
+  void started.then((posthog) => posthog.capture(event, properties)).catch(() => undefined)
 }
 
 // ── The setup wizard's funnel ───────────────────────────────────────

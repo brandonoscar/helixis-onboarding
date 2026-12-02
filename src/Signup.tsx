@@ -29,7 +29,7 @@ const css = `
 export default function Signup() {
   return (
     <SitePageShell title="Sign up for Occupella" lede={SIGNUP_LEDE} css={css} close={null}>
-      <section className="su-main">
+      <section className="su-main" data-cta="signup_page">
         <div className="lp-wrap">
           <Waitlist />
           <p className="su-code">
