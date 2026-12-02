@@ -20,20 +20,21 @@
  * until PORTALS_LIVE (src/lib/releaseState.ts); releaseState.test.tsx renders
  * the pages with each flag on and off.
  *
- * And for the founder's call of 2026-12-02 ("I want the landing page to be the
- * GitHub and a waiting list"): app.occupella.com is not open to new
- * companies, so no page offers a sign-up. Every call to action is "Join the
- * waitlist", to the form on the home page, and the home page is the code on
- * GitHub, that form and a few facts.
+ * And for the founder's calls of 2026-12-02 ("I want the landing page to be the
+ * GitHub and a waiting list", then "it shouldn't be like a landing page, you
+ * should click sign up and it take you to a new page"): app.occupella.com is
+ * not open to new companies, so no page makes an account. Every call to action
+ * is "Sign up", a link to /signup, which says it isn't open yet and holds the
+ * one form; the home page is the code on GitHub, that link and a few facts.
  */
 import { describe, expect, it } from 'vitest'
 
-import { WAITLIST_HREF } from './components/Waitlist'
+import { SIGNUP_PATH } from './components/Waitlist'
 import { render } from './entry-server'
 import { PORTALS_LIVE } from './lib/releaseState'
 import { APP_URL, DEMO_URL, GITHUB_URL } from './lib/urls'
 import { OFFER, PAYMENTS_NOTE, PLANS } from './Pricing'
-import { MARKETING_ROUTES } from './seo/routes'
+import { MARKETING_ROUTES, routeFor } from './seo/routes'
 
 /** Visible text only: tags dropped, entities and whitespace collapsed. */
 function text(html: string): string {
@@ -168,7 +169,7 @@ describe('what is not available yet is listed under Not available yet', () => {
   const mentions = PAGES.filter((p) => PAYMENTS.test(shown.get(p)!) || READS.test(shown.get(p)!))
 
   // The home page named both in its own Not available yet list until it
-  // became the code and a waitlist (2026-12-02); it names neither now, and
+  // became the code and a sign-up link (2026-12-02); it names neither now, and
   // if it names one again the last test below holds it to the same rule.
   it('found pages that mention them', () => {
     expect(mentions).toEqual(expect.arrayContaining(['/features', '/pricing']))
@@ -211,7 +212,7 @@ describe('the owner and tenant portals', () => {
       expect(portals).not.toContain('class="lp-coming"')
     })
   } else {
-    it('are not shown on the home page, which is the code and a waitlist', () => {
+    it('are not shown on the home page, which is the code and a sign-up link', () => {
       expect(shown.get('/')!).not.toMatch(/owner portal|tenant portal/i)
     })
 
@@ -310,7 +311,7 @@ describe('"Book a demo"', () => {
   })
 })
 
-describe('the waitlist (founder, 2026-12-02)', () => {
+describe('sign-up (founder, 2026-12-02)', () => {
   // Every marketing page here, the legal pages and blog posts too: each has
   // the site header and footer, so each carries a call to action.
   const ALL = MARKETING_ROUTES.map((r) => r.path)
@@ -318,35 +319,59 @@ describe('the waitlist (founder, 2026-12-02)', () => {
   /** Each `<a ...>words</a>` of a page, as its href and its visible words. */
   const links = (page: string) =>
     [...page.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], words: text(m[2]).trim() }))
+  const signup = all.get(SIGNUP_PATH)!
 
-  it('judges every page', () => {
+  it('judges every page, /signup among them', () => {
     expect(ALL.length).toBeGreaterThan(PAGES.length)
+    expect(SIGNUP_PATH).toBe('/signup')
+    expect(ALL).toContain(SIGNUP_PATH)
+    expect(routeFor(SIGNUP_PATH)).toMatchObject({ title: 'Sign up | Occupella', inSitemap: true })
   })
 
-  it('no page says "Start free", or offers to make an account', () => {
+  it('no page says "Start free" or "Join the waitlist", or offers to make an account', () => {
     for (const p of ALL) {
       const t = text(all.get(p)!)
       expect(t, p).not.toMatch(/start free/i)
+      expect(t, p).not.toMatch(/join the waitlist/i)
       expect(t, p).not.toMatch(/make your (company.s )?account|no card to start/i)
     }
   })
 
-  it('no page links to the sign-up', () => {
-    for (const p of ALL) expect(all.get(p)!, p).not.toMatch(/href="\/start/)
-  })
-
-  it('every page has a "Join the waitlist" link to the form', () => {
-    expect(WAITLIST_HREF).toBe('/#waitlist')
+  it('no page links to the sign-up wizard, or to a form on the home page', () => {
     for (const p of ALL) {
-      const cta = links(all.get(p)!).filter((l) => l.words === 'Join the waitlist')
-      expect(cta.length, `${p} has no "Join the waitlist" link`).toBeGreaterThan(0)
-      for (const l of cta) expect(l.href, p).toBe(WAITLIST_HREF)
+      expect(all.get(p)!, p).not.toMatch(/href="\/start/)
+      expect(all.get(p)!, p).not.toMatch(/href="[^"]*#waitlist"/)
     }
   })
 
-  it('the home page has the form, under id="waitlist"', () => {
-    const form = between(html.get('/')!, 'id="waitlist"', '</section>')
-    expect(form).toMatch(/<form\b/)
+  it('every page has a "Sign up" link, and every one goes to /signup', () => {
+    for (const p of ALL) {
+      const cta = links(all.get(p)!).filter((l) => /^sign up$/i.test(l.words))
+      expect(cta.length, `${p} has no "Sign up" link`).toBeGreaterThan(0)
+      for (const l of cta) expect(l, p).toEqual({ href: SIGNUP_PATH, words: 'Sign up' })
+      // In the header, not only further down.
+      const nav = between(all.get(p)!, '<nav class="lp-nav"', '</nav>')
+      expect(links(nav), p).toContainEqual({ href: SIGNUP_PATH, words: 'Sign up' })
+    }
+  })
+
+  it('/signup says it is not open yet, then holds the form, then the code on GitHub', () => {
+    // Apostrophes kept as apostrophes (text() drops every entity).
+    const said = (h: string) => text(h.replace(/&#x27;|&rsquo;/g, "'")).trim()
+    const page = signup.split('<footer')[0]
+    expect(said(between(page, '<h1', '</h1>') + '</h1>')).toBe('Sign up for Occupella')
+    const first = "Occupella isn't open to new companies yet. Leave your email and we'll write to you when it opens."
+    const lede = between(page, '</h1>', '<form')
+    expect(said(lede)).toBe(first)
+    const after = between(page, '</form>', '</section>')
+    expect(said(after)).toContain('The code is on GitHub today, free to run on your own server.')
+    expect(links(after)).toEqual([{ href: GITHUB_URL, words: 'GitHub' }])
+    // No closing band: its button would be "Sign up" to this same page.
+    expect(signup).not.toContain('class="lp-close"')
+  })
+
+  it('/signup has the labelled form, with its honeypot', () => {
+    const form = between(signup, '<form', '</form>')
     // Each field once, with its label (React puts `name` last, so the
     // attributes are read in any order).
     const inputs = [...form.matchAll(/<input\b[^>]*>/g)].map((m) => m[0])
@@ -360,14 +385,20 @@ describe('the waitlist (founder, 2026-12-02)', () => {
     // The honeypot is out of sight and out of the tab order.
     expect(between(form, 'class="wl-trap"', '</div>')).toContain('aria-hidden="true"')
     expect(input('website')[0]).toContain('tabindex="-1"')
-    expect(form).toMatch(/<button[^>]*type="submit"[^>]*>Join the waitlist<\/button>/)
-    expect(form).toContain('role="status"')
+    expect(form).toMatch(/<button[^>]*type="submit"[^>]*>Sign up<\/button>/)
+    expect(signup).toContain('role="status"')
+    // The only page with it (the calculators have forms of their own).
+    for (const p of ALL) if (p !== SIGNUP_PATH) expect(all.get(p)!, p).not.toContain('class="wl-form"')
   })
 
-  it('the home page leads to the code on GitHub', () => {
+  it('the home page is no landing page with a form: the code on GitHub, then Sign up', () => {
+    expect(html.get('/')!).not.toMatch(/<form\b/)
+    expect(html.get('/')!).not.toContain('id="waitlist"')
     const hero = between(html.get('/')!, 'class="lp-hero"', '</header>')
-    const first = links(hero)[0]
-    expect(first).toEqual({ href: GITHUB_URL, words: 'Read the code on GitHub →' })
+    expect(links(hero).slice(0, 2)).toEqual([
+      { href: GITHUB_URL, words: 'Read the code on GitHub →' },
+      { href: SIGNUP_PATH, words: 'Sign up' },
+    ])
   })
 
   it('signs in only from one small footer link, never from the header', () => {

@@ -313,7 +313,7 @@ const NOT_YET = [
 
 /** Any AI, through the books' own API (Occupella-PMS ADR 0011). Shown once
  *  the hosted books run (BOOKS_LIVE). It lived on the home page until the
- *  home page became the code and a waitlist (2026-12-02). */
+ *  home page became the code and a sign-up link (2026-12-02). */
 export const CONNECT_AI =
   "An admin makes an API key in Settings. Software with that key can read your books and propose an email, a notice, a work order or a note. Nothing happens until someone on your staff approves it. The key's database role can't record a payment, a charge, a bill or a draw. There is an MCP server for AI tools that speak it, and a feed of events with signed webhooks.";
 
@@ -332,7 +332,7 @@ export default function Features() {
       css={css}
       close={{
         title: "Run your books in Occupella",
-        body: "Occupella isn't open to new companies yet. Join the waitlist and we'll email you when it opens, then bring your records over with the switching tool.",
+        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens, then bring your records over with the switching tool.",
       }}
     >
       <section className="lp-section lp-anchor" id="trust-accounting" style={{ paddingTop: 72 }}>

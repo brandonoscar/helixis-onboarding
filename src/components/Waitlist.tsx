@@ -1,10 +1,14 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 // ─────────────────────────────────────────────────────────────────────
-// THE WAITLIST (founder, 2026-12-02: "I want the landing page to be the
-// GitHub and a waiting list"). app.occupella.com is not open to new companies
-// today, so every call to action on the site leads here (WAITLIST_HREF), to
-// the one form on the home page.
+// THE SIGN-UP FORM, on its own page, /signup (src/Signup.tsx).
+//
+// The founder, 2026-12-02: "I want the landing page to be the GitHub and a
+// waiting list", then the same day: "it shouldn't be like a landing page, you
+// should click sign up and it take you to a new page". app.occupella.com is not
+// open to new companies today, so every call to action on the site is "Sign
+// up" (SIGNUP_LABEL), a plain link to /signup (SIGNUP_PATH), and the page says
+// first that no account is made yet: this form only puts an email on the list.
 //
 // ⚠ IT WRITES ONE ROW AND READS NOTHING. The public may only INSERT into
 // public.waitlist_signups (no SELECT), so the insert carries no .select():
@@ -18,13 +22,13 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 // ⚠ The table checks what this file checks first, so a person sees a plain
 // sentence rather than a refused insert: email 3 to 254 characters and
 // email-shaped, company at most 200, doors a whole number from 0 to
-// 1,000,000, source (the page's path) at most 100.
+// 1,000,000, source (the page's path, so "/signup") at most 100.
 // ─────────────────────────────────────────────────────────────────────
 
-export const WAITLIST_ID = "waitlist";
-/** Where every "Join the waitlist" link on the site points. */
-export const WAITLIST_HREF = `/#${WAITLIST_ID}`;
-export const WAITLIST_LABEL = "Join the waitlist";
+/** The page that holds the form, where every "Sign up" on the site goes. */
+export const SIGNUP_PATH = "/signup";
+/** Every call to action on the site, and the form's button. */
+export const SIGNUP_LABEL = "Sign up";
 export const WAITLIST_TABLE = "waitlist_signups";
 
 export const SAY = {
@@ -175,7 +179,7 @@ export default function Waitlist() {
     <div className="wl">
       <style>{waitlistCss}</style>
       {done ? null : (
-        <form className="wl-form" method="post" noValidate onSubmit={onSubmit} aria-label="Join the waitlist">
+        <form className="wl-form" method="post" noValidate onSubmit={onSubmit} aria-label="Sign up for Occupella">
           <div className="wl-field">
             <label htmlFor={`${id}-email`}>Email</label>
             <input
@@ -224,7 +228,7 @@ export default function Waitlist() {
             <input id={`${id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
           </div>
           <button className="btn btn-primary wl-submit" type="submit" disabled={!ready || sending}>
-            {sending ? "Sending…" : WAITLIST_LABEL}
+            {sending ? "Sending…" : SIGNUP_LABEL}
           </button>
         </form>
       )}

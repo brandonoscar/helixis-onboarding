@@ -6,7 +6,7 @@ import { BLOG_INDEX, POSTS, formatDate, type Post } from "./posts";
 //
 // ⚠ NO CLOSING BAND. These pages compose SiteNav and SiteFooter themselves
 // rather than using SitePageShell, because the shell always ends on the
-// closing band ("Join the waitlist"), and a post carries no pitch: the site's header,
+// closing band ("Sign up"), and a post carries no pitch: the site's header,
 // the article, the site's footer. Keep it that way when adding to it.
 //
 // The reading column is 720px, the same measure Legal.tsx uses for long

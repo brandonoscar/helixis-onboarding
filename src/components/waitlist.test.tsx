@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The waitlist form (Waitlist.tsx), with the Supabase client mocked.
+ * The sign-up form (Waitlist.tsx, on /signup), with the Supabase client mocked.
  *
  * What has to hold: one row into public.waitlist_signups with exactly the
  * columns the public may write, and no .select() (the public may insert and
@@ -20,7 +20,7 @@ const db = vi.hoisted(() => {
 })
 vi.mock('../lib/supabase', () => ({ supabase: { from: db.from } }))
 
-import Waitlist, { SAY, WAITLIST_LABEL, WAITLIST_TABLE, readSignup } from './Waitlist'
+import Waitlist, { SAY, SIGNUP_LABEL, WAITLIST_TABLE, readSignup } from './Waitlist'
 
 /** What the client's insert hands back: a thenable that also offers .select(). */
 function answer(result: { error: null | { code: string; message: string } }) {
@@ -35,7 +35,8 @@ beforeEach(() => {
   db.from.mockClear()
   db.select.mockReset()
   db.insert.mockReset().mockImplementation(() => answer({ error: null }))
-  window.history.replaceState(null, '', '/pricing')
+  // The form lives on /signup, and sends that path as the row's source.
+  window.history.replaceState(null, '', '/signup')
   host = document.createElement('div')
   document.body.appendChild(host)
 })
@@ -85,7 +86,8 @@ describe('the form', () => {
     expect(field('email').required).toBe(true)
     expect(status().getAttribute('aria-live')).toBe('polite')
     const button = host.querySelector('button[type="submit"]') as HTMLButtonElement
-    expect(button.textContent).toBe(WAITLIST_LABEL)
+    expect(button.textContent).toBe(SIGNUP_LABEL)
+    expect(SIGNUP_LABEL).toBe('Sign up')
     expect(button.disabled).toBe(false)
   })
 })
@@ -103,7 +105,7 @@ describe('joining', () => {
     expect(WAITLIST_TABLE).toBe('waitlist_signups')
     expect(db.insert).toHaveBeenCalledTimes(1)
     expect(db.insert.mock.calls[0]).toEqual([
-      { email: 'pat@example.com', company: 'Example Property Co', doors_managed: 1200, source: '/pricing' },
+      { email: 'pat@example.com', company: 'Example Property Co', doors_managed: 1200, source: '/signup' },
     ])
     expect(Object.keys(db.insert.mock.calls[0][0]).sort()).toEqual(['company', 'doors_managed', 'email', 'source'])
     expect(db.select).not.toHaveBeenCalled()
@@ -117,7 +119,7 @@ describe('joining', () => {
     await type('email', 'Pat.Smith@Example.COM')
     await submit()
     expect(db.insert.mock.calls[0]).toEqual([
-      { email: 'Pat.Smith@Example.COM', company: null, doors_managed: null, source: '/pricing' },
+      { email: 'Pat.Smith@Example.COM', company: null, doors_managed: null, source: '/signup' },
     ])
   })
 

@@ -6,7 +6,7 @@
  * on, the approved wording. So flipping a flag is a one-line change these
  * tests already cover, and a flag that stops reaching its page fails here.
  *
- * Since 2026-12-02 the home page is the code and a waitlist: of these flags
+ * Since 2026-12-02 the home page is the code and a "Sign up" link: of these flags
  * only BOOKS_LIVE reaches it (the hero's note). The tour of the portals and
  * the "Connect the AI you already use" section went from it, so those flags
  * are read on /features and the solutions pages, and the home page is held
@@ -171,7 +171,8 @@ describe('every flag on at once', () => {
     for (const p of ['/', '/features', '/security', '/pricing']) expect(s.html(p), p).not.toContain('class="lp-coming"')
     // What still isn't available stays listed as such.
     expect(s.shown('/features')).toContain('Not available yet')
-    // And the home page stays the code and a waitlist.
-    expect(s.html('/')).toContain('id="waitlist"')
+    // And the home page stays the code and a "Sign up" link, with no form.
+    expect(s.html('/')).toContain('href="/signup"')
+    expect(s.html('/')).not.toMatch(/<form\b/)
   })
 })

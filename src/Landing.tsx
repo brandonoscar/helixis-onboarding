@@ -1,4 +1,3 @@
-import Waitlist, { WAITLIST_ID } from "./components/Waitlist";
 import { CTA, Checks, SectionHead, SiteFooter, SiteNav, siteCss } from "./Site";
 import { BOOKS_LIVE } from "./lib/releaseState";
 import { GITHUB_URL, INSTALL_GUIDE_URL } from "./lib/urls";
@@ -6,15 +5,17 @@ import { GITHUB_URL, INSTALL_GUIDE_URL } from "./lib/urls";
 // ─────────────────────────────────────────────────────────────────────
 // LANDING — the front door.
 //
-// ⚠ ONE SHORT PAGE: THE CODE AND A WAITLIST (founder, 2026-12-02: "I want the
-// landing page to be the GitHub and a waiting list"). app.occupella.com is not
-// open to new companies (its books answer 503), so the page says what the
-// software is, sends people to the code on GitHub, takes their email for the
-// waitlist (components/Waitlist.tsx), and lists a few true facts drawn from the
-// copy the founder approved on 2026-11-22. Every "Start free" on the site
-// became "Join the waitlist", to the form here (#waitlist). The tour of the
-// books, the steps from sign-up and the Not available yet list went with the
-// sign-up; /features keeps the whole story, and its Not available yet list.
+// ⚠ ONE SHORT PAGE: THE CODE, AND "SIGN UP" TO A PAGE OF ITS OWN (founder,
+// 2026-12-02: "I want the landing page to be the GitHub and a waiting list",
+// then the same day: "it shouldn't be like a landing page, you should click
+// sign up and it take you to a new page"). app.occupella.com is not open to
+// new companies (its books answer 503), so the page says what the software is,
+// sends people to the code on GitHub, offers "Sign up" to /signup (src/Signup.tsx,
+// which says it isn't open yet and takes an email), and lists a few true facts
+// drawn from the copy the founder approved on 2026-11-22. NO FORM HERE
+// (claims.test.ts). The tour of the books, the steps from sign-up and the Not
+// available yet list went with the hosted sign-up; /features keeps the whole
+// story, and its Not available yet list.
 //
 // Built to a measured spec rather than a vibe (research pass 2026-08-19,
 // against Linear / Vercel / Ramp / Cursor / Warp production frontends):
@@ -206,7 +207,7 @@ export default function Landing() {
             <div className="lp-hero-ctas rise" style={{ "--d": "400ms", marginTop: 30 } as React.CSSProperties}>
               {/* The founder, 2026-11-15: the first button leads to the open-source repository,
                   where people read the code, run it and star it. Beside it, since 2026-12-02,
-                  the waitlist below, in place of the hosted sign-up. */}
+                  "Sign up" to /signup, in place of the hosted sign-up. */}
               <a className="btn btn-primary" href={GITHUB_URL} style={{ padding: "12px 24px", fontSize: 15 }}>
                 Read the code on GitHub →
               </a>
@@ -244,16 +245,6 @@ export default function Landing() {
           </div>
         </div>
       </header>
-
-      <section className="lp-section lp-anchor" id={WAITLIST_ID}>
-        <div className="lp-wrap lp-split">
-          <SectionHead title="Join the waitlist.">
-            Occupella isn&rsquo;t open to new companies yet. Leave your email and we&rsquo;ll
-            write when it opens. The code is on GitHub today, free to run yourself.
-          </SectionHead>
-          <Waitlist />
-        </div>
-      </section>
 
       <section className="lp-band-bg" id="in-the-code">
         <div className="lp-wrap">

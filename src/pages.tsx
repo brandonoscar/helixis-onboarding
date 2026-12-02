@@ -11,6 +11,7 @@ import Maintenance from "./solutions/Maintenance";
 import Delinquency from "./solutions/Delinquency";
 import Security from "./Security";
 import Contact from "./Contact";
+import Signup from "./Signup";
 import OwnerReporting from "./solutions/OwnerReporting";
 import Integrations from "./integrations/Integrations";
 import BuildiumIntegration from "./integrations/Buildium";
@@ -43,6 +44,7 @@ export const PAGES: Record<string, () => ReactElement> = {
   "/pricing": () => <Pricing />,
   "/security": () => <Security />,
   "/contact": () => <Contact />,
+  "/signup": () => <Signup />,
   "/integrations": () => <Integrations />,
   "/integrations/buildium": () => <BuildiumIntegration />,
   "/changelog": () => <Changelog />,

@@ -5,7 +5,7 @@
  * - Each photo is a JPEG of exactly the size its <img> declares, light enough for a first visit,
  *   and credited in public/shots/photos/CREDITS.md with where it came from and why it may be used.
  * - The screen of the books (the rent roll, since 2026-12-02 the only one: the page is the code
- *   and a waitlist) is a 1600 x 1000 JPEG, with words a screen reader can read.
+ *   and a sign-up link) is a 1600 x 1000 JPEG, with words a screen reader can read.
  */
 
 import { readFileSync, statSync } from 'node:fs'
@@ -72,14 +72,14 @@ describe("the home page's screen of the books", () => {
 })
 
 describe('the home page leads to the open-source repository (founder, 2026-11-15)', () => {
-  it("makes GitHub the first button, beside the waitlist", async () => {
+  it("makes GitHub the first button, beside Sign up", async () => {
     const { render } = await import('./entry-server')
     const { GITHUB_URL } = await import('./lib/urls')
     const html = render('/')
     const hero = html.slice(html.indexOf('class="lp-hero-ctas'), html.indexOf('class="lp-stage"'))
     const first = hero.match(/href="([^"]+)"/)
     expect(first?.[1]).toBe(GITHUB_URL)
-    expect(hero).toContain('href="/#waitlist"')
+    expect(hero).toContain('href="/signup"')
     expect(hero).not.toContain('href="/start"')
     expect(html).toContain('Read the code on GitHub')
   })

@@ -165,7 +165,7 @@ describe("the first post's page", () => {
   it("carries no pitch: no closing band and no signup link in the article", () => {
     expect(html).not.toContain('class="lp-close"');
     expect(article).not.toContain('href="/start"');
-    expect(article).not.toContain('href="/#waitlist"');
+    expect(article).not.toContain('href="/signup"');
     // The normal site header and footer are there.
     expect(html).toContain('<nav class="lp-nav"');
     expect(html).toContain('<footer class="lp-footer"');

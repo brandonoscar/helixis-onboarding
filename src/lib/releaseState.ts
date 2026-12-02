@@ -19,10 +19,11 @@
  * On: the home hero's note adds "or use ours at no cost", and "Connect your
  * own AI" appears on /features (with the pointer to it from /features' Not
  * available yet list). Since 2026-12-02 the home page is the code and a
- * waitlist, with no Open source or Connect the AI section of its own.
+ * "Sign up" link, with no Open source or Connect the AI section of its own.
  *
- * ⚠ It does not open sign-up: every page's call to action is the waitlist
- * (components/Waitlist.tsx) until the founder says sign-up is open.
+ * ⚠ It does not open sign-up: every page's "Sign up" goes to /signup, which
+ * takes an email for later (components/Waitlist.tsx), until the founder says
+ * sign-up is open.
  */
 export const BOOKS_LIVE: boolean = false;
 

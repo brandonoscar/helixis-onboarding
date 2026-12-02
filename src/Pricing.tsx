@@ -275,7 +275,7 @@ export default function Pricing() {
       css={css}
       close={{
         title: "Free to use when it opens",
-        body: "Occupella isn't open to new companies yet. Join the waitlist and we'll email you when it opens. The code is on GitHub today, free to run yourself.",
+        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. The code is on GitHub today, free to run yourself.",
       }}
     >
       <section>

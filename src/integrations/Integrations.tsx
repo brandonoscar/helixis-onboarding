@@ -141,8 +141,8 @@ export default function Integrations() {
       }
       css={css}
       close={{
-        title: "Join the waitlist, then bring your files",
-        body: "Occupella isn't open to new companies yet. Join the waitlist and we'll email you when it opens. Then you add your trust bank accounts and bring your records in a file at a time.",
+        title: "Sign up, then bring your files",
+        body: "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens. Then you add your trust bank accounts and bring your records in a file at a time.",
       }}
     >
       <section className="lp-section" style={{ paddingTop: 72 }}>

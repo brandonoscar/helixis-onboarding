@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/ibm-plex-sans";
 import { TrackingOptOut } from "./ConsentBar";
-import { WAITLIST_HREF, WAITLIST_LABEL } from "./components/Waitlist";
+import { SIGNUP_LABEL, SIGNUP_PATH } from "./components/Waitlist";
 import { APP_URL, DEMO_URL, GITHUB_URL } from "./lib/urls";
 
 // ─────────────────────────────────────────────────────────────────────
@@ -217,9 +217,10 @@ export const siteCss = `
     .lp-nav-right .btn-primary { margin-left: 0; }
     .lp-nav-right .lp-nav-cta { padding: 0 12px; }
   }
-  /* "Join the waitlist", the wordmark and Menu share one line on a phone,
-     a little smaller below 420px. Below 360px they don't fit, and the drawer
-     and the page carry the call to action. */
+  /* The call to action, the wordmark and Menu share one line on a phone,
+     a little smaller below 420px. Below 360px the drawer and the page carry
+     the call to action. (Set when it read "Join the waitlist"; not
+     re-measured for the shorter "Sign up".) */
   @media (max-width: 419px) {
     .lp-nav-right .lp-nav-cta { padding: 0 10px; font-size: 13px; }
     .lp .lp-nav-right .lp-menu-toggle { padding: 0 10px; margin-left: 6px; }
@@ -511,16 +512,18 @@ export const BELL = "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9 M13.7 21a2 2 0 
 export const MINUS = "M5 12h14";
 
 /**
- * Every call to action on the marketing pages: "Join the waitlist", to the
- * form on the home page (founder, 2026-12-02). app.occupella.com is not open
- * to new companies, so no page offers a sign-up. The wizard's own buttons keep
- * their labels.
+ * Every call to action on the marketing pages: "Sign up", a plain link to the
+ * sign-up page, /signup (founder, 2026-12-02: "you should click sign up and it
+ * take you to a new page"). app.occupella.com is not open to new companies, so
+ * that page says so first and takes an email for when it opens; nothing here
+ * links to the wizard at /start, whose own buttons keep their labels.
  *
- * ⚠ It replaced "Start free" (founder, 2026-11-13), which replaced "Start free
- * trial". One source, so the header, the closing band, the footer and every
- * page say the same thing; claims.test.ts reads every page for it.
+ * ⚠ It replaced "Join the waitlist" to a form on the home page (the same day),
+ * which replaced "Start free" (founder, 2026-11-13), which replaced "Start
+ * free trial". One source, so the header, the closing band, the footer and
+ * every page say the same thing; claims.test.ts reads every page for it.
  */
-export const CTA = { href: WAITLIST_HREF, label: WAITLIST_LABEL } as const;
+export const CTA = { href: SIGNUP_PATH, label: SIGNUP_LABEL } as const;
 
 /**
  * "Book a demo", a secondary button, only once `DEMO_URL` (lib/urls.ts) names
@@ -809,7 +812,7 @@ export function SiteNav({ active }: { active?: SitePage }) {
           <a className="btn btn-ghost lp-nav-signin" href={GITHUB_URL}>
             GitHub
           </a>
-          {/* No "Sign in" here while sign-up is closed (founder, 2026-12-02):
+          {/* No "Sign in" here while app.occupella.com is closed to new companies (founder, 2026-12-02):
               the footer keeps one for people who already have an account. */}
           {/* "Book a demo" shows once DEMO_URL in lib/urls.ts is set. */}
           <DemoLink className="btn btn-secondary lp-nav-demo" />
@@ -881,8 +884,8 @@ export function SiteNav({ active }: { active?: SitePage }) {
 }
 
 /** The closing band's words unless a page gives its own. */
-export const WAITLIST_BODY =
-  "Occupella isn't open to new companies yet. Join the waitlist and we'll email you when it opens, then bring your records in from CSV files with the switching tool.";
+export const SIGNUP_BODY =
+  "Occupella isn't open to new companies yet. Sign up and we'll email you when it opens, then bring your records in from CSV files with the switching tool.";
 
 /**
  * The closing call to action. Every page ends on one, and they end on the
@@ -892,7 +895,7 @@ export const WAITLIST_BODY =
  */
 export function CloseBand({
   title = "Bring your company over.",
-  body = WAITLIST_BODY,
+  body = SIGNUP_BODY,
   github = false,
 }: {
   title?: string;
@@ -951,7 +954,7 @@ export const FOOTER_EXTRA: string[] = [
   "/security",
   "/security#subprocessors",
   "/integrations/buildium",
-  WAITLIST_HREF,
+  SIGNUP_PATH,
 ];
 
 export function SiteFooter() {
@@ -1009,7 +1012,7 @@ export function SiteFooter() {
             export.
           </span>
           {/* The one way in for people who already have an account (founder,
-              2026-12-02): the header's "Sign in" went with sign-up. */}
+              2026-12-02): the header's "Sign in" went while sign-up is closed. */}
           <span>
             Have an account? <a href={APP_URL}>Sign in</a>
           </span>
@@ -1040,7 +1043,9 @@ export function SitePageShell({
   lede: React.ReactNode;
   css?: string;
   children: React.ReactNode;
-  close?: { title?: string; body?: string };
+  /** The closing band's words; null for none (the sign-up page, whose
+   *  band would be a "Sign up" button to itself). */
+  close?: { title?: string; body?: string } | null;
 }) {
   return (
     <div className="lp">
@@ -1058,7 +1063,7 @@ export function SitePageShell({
         </div>
       </header>
       {children}
-      <CloseBand title={close?.title} body={close?.body} />
+      {close === null ? null : <CloseBand title={close?.title} body={close?.body} />}
       <SiteFooter />
     </div>
   );
